@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.14.1](https://github.com/castwright/duplexchat/compare/v1.14.0...v1.14.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **overlay:** draw poll lines at full strength, like chat ([0da52bd](https://github.com/castwright/duplexchat/commit/0da52bd3962eb4e6699c3faa9a54878eb365d617))
+* **overlay:** draw poll lines at full strength, like chat ([b7de8c1](https://github.com/castwright/duplexchat/commit/b7de8c19c1eae5b17eba3b6da414663adaa8b11b))
+
 ## [1.14.0](https://github.com/castwright/duplexchat/compare/v1.13.0...v1.14.0) (2026-12-11)
 
 
