@@ -208,6 +208,16 @@ img.badge { border-radius: 3px; }
    Ticked in the panel: .ev-poll, .ev-prediction, .ev-shoutout, .ev-charity.
    Ad breaks (.ev-ad_break) show only if ?events= names them. */
 
+/* Polls ("Poll: …", "Poll ended: …") are for chat to read and answer, so
+   they get an ordinary message's background, colour and size, not the
+   dimmed system look. A theme's --bg and --text still apply. */
+.msg.system.ev-poll {
+  background: var(--bg);
+  color: var(--text);
+  font-style: normal;
+  font-size: 1em;
+}
+
 /* --- Super Chat / Super Sticker --- */
 .msg.super {
   border-left: 4px solid var(--sc-header, #ffb300);

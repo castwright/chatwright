@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"net/http"
 	"os"
@@ -194,6 +195,42 @@ func TestLoopbackByDefault(t *testing.T) {
 	}
 	if s["version"] != "dev" || s["port"] != float64(a.port) {
 		t.Errorf("version %v, port %v", s["version"], s["port"])
+	}
+}
+
+// Poll lines read like chat: the built-in overlay.css gives .ev-poll system
+// lines an ordinary message's background, colour and size, and nothing that
+// fades them.
+func TestPollLinesFullStrength(t *testing.T) {
+	b, err := fs.ReadFile(pages(), "overlay.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	css := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(string(b), "")
+	m := regexp.MustCompile(`(?m)^\.msg\.system\.ev-poll\s*\{([^}]*)\}`).FindStringSubmatch(css)
+	if m == nil {
+		t.Fatal("overlay.css has no .msg.system.ev-poll rule")
+	}
+	decls := map[string]string{}
+	for _, d := range strings.Split(m[1], ";") {
+		if k, v, ok := strings.Cut(d, ":"); ok {
+			decls[strings.TrimSpace(k)] = strings.TrimSpace(v)
+		}
+	}
+	want := map[string]string{"background": "var(--bg)", "color": "var(--text)", "font-style": "normal", "font-size": "1em"}
+	for k, v := range want {
+		if decls[k] != v {
+			t.Errorf("%s: %q, want %q", k, decls[k], v)
+		}
+	}
+	for _, k := range []string{"opacity", "filter"} {
+		if v, ok := decls[k]; ok {
+			t.Errorf("poll lines set %s: %s", k, v)
+		}
+	}
+	// Nothing else may fade a poll line.
+	if regexp.MustCompile(`ev-poll[^{]*\{[^}]*(opacity|filter)\s*:`).MatchString(css) {
+		t.Error("a rule fades .ev-poll lines")
 	}
 }
 
