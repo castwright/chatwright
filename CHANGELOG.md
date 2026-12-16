@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.15.1](https://github.com/castwright/duplexchat/compare/v1.15.0...v1.15.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **youtube:** follow the engine's broadcast from chat.youtube.feed, Unlisted included ([2e346c2](https://github.com/castwright/duplexchat/commit/2e346c2acc75a6a3026e98b8d2ee5b7532cdfd99))
+* **youtube:** follow the engine's broadcast from chat.youtube.feed, Unlisted included ([84ac124](https://github.com/castwright/duplexchat/commit/84ac124c5a66e186d147c0348e39b1f8deebdc40))
+
 ## [1.15.0](https://github.com/castwright/duplexchat/compare/v1.14.2...v1.15.0) (2026-12-16)
 
 
