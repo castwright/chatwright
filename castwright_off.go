@@ -9,6 +9,7 @@ import (
 
 	"github.com/castwright/duplexchat/internal/hub"
 	"github.com/castwright/duplexchat/internal/server"
+	"github.com/castwright/duplexchat/internal/ytfeed"
 )
 
 // castwrightBuilt says whether this build has Castwright plugin mode (#111).
@@ -34,6 +35,7 @@ type castwrightRun struct {
 	log            func(string, any)
 	stdout, stderr io.Writer
 	stop           func()
+	youtubeFeed    *ytfeed.Feed // never used: no engine, no feed
 }
 
 func startCastwright(_ context.Context, r castwrightRun) (managed bool, counting func() bool) {

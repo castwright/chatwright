@@ -113,12 +113,17 @@ type rig struct {
 
 func newRig(t *testing.T, mode Mode, providing []string, tweak func(*Options)) *rig {
 	t.Helper()
+	return newRigGranted(t, mode, fullGrant, providing, tweak)
+}
+
+func newRigGranted(t *testing.T, mode Mode, granted, providing []string, tweak func(*Options)) *rig {
+	t.Helper()
 	r := &rig{t: t, stopped: make(chan struct{})}
 	ctx, cancel := context.WithCancel(context.Background())
 	r.cancel = cancel
 	r.feed = hub.New(hub.Options{})
 	go r.feed.Run(ctx)
-	r.engine = castwrighttest.New(secret, fullGrant, providing)
+	r.engine = castwrighttest.New(secret, granted, providing)
 	tokenFile := filepath.Join(t.TempDir(), "token")
 	if err := os.WriteFile(tokenFile, []byte(secret+"\n"), 0o600); err != nil {
 		t.Fatal(err)

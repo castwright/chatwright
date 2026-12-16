@@ -54,6 +54,10 @@ type Reader struct {
 	Rand   func() float64
 	Sleep  func(ctx context.Context, d time.Duration) bool
 	Now    func() time.Time
+	// Gate is Castwright's YouTube chat feed (castwright/castwright#529):
+	// while it's in charge of this broadcast the reader doesn't poll. nil:
+	// always poll.
+	Gate Gate
 
 	mu             sync.Mutex
 	VideoID        string
@@ -73,10 +77,26 @@ type Reader struct {
 	done     chan struct{}
 }
 
+// Gate is the engine's chat feed as a reader asks it (ytfeed.Feed).
+type Gate interface {
+	// Paused: the feed has this broadcast's chat now; don't poll.
+	Paused(videoID string) bool
+	// Scraped: about to show a message sent at (zero if unknown); false
+	// means the feed already showed it.
+	Scraped(videoID string, at time.Time, fields []app.Field) bool
+}
+
+// gatedPoll is how often a reader whose chat the feed has looks again.
+const gatedPoll = time.Second
+
 // Factory builds YouTube readers for the app. origin "" means YouTube.
-func Factory(origin string) app.Factory {
+func Factory(origin string) app.Factory { return GatedFactory(origin, nil) }
+
+// GatedFactory is Factory with Castwright's chat feed in front of every
+// reader (nil for none).
+func GatedFactory(origin string, gate Gate) app.Factory {
 	return func(e sources.Entry, h app.Handlers) (app.Adapter, string, error) {
-		return &Reader{URL: e.URL, H: h, Origin: origin}, "", nil
+		return &Reader{URL: e.URL, H: h, Origin: origin, Gate: gate}, "", nil
 	}
 }
 
@@ -503,8 +523,11 @@ func (r *Reader) poll(ctx context.Context) (string, time.Duration) {
 		return "", 0
 	}
 	r.mu.Lock()
-	key, cv, cont := r.APIKey, r.ClientVersion, r.Continuation
+	key, cv, cont, video := r.APIKey, r.ClientVersion, r.Continuation, r.VideoID
 	r.mu.Unlock()
+	if r.Gate != nil && r.Gate.Paused(video) {
+		return "poll", gatedPoll
+	}
 	qs := "prettyPrint=false"
 	if key != "" {
 		qs = "key=" + encodeURIComponent(key) + "&" + qs
@@ -650,6 +673,14 @@ func jsText(v any) string {
 func (r *Reader) emit(item any) {
 	fields, id := parseItem(item)
 	if fields != nil && r.remember(id) {
+		if r.Gate != nil {
+			r.mu.Lock()
+			video := r.VideoID
+			r.mu.Unlock()
+			if !r.Gate.Scraped(video, itemTime(item), fields) {
+				return // the engine's feed showed it already
+			}
+		}
 		r.H.Message(fields)
 		if r.H.Event == nil {
 			return
@@ -662,6 +693,24 @@ func (r *Reader) emit(item any) {
 			r.H.Event(id, ev)
 		}
 	}
+}
+
+// itemTime is when a chat item was sent, zero if it doesn't say.
+func itemTime(item any) time.Time {
+	o, _ := item.(*Obj)
+	if o == nil {
+		return time.Time{}
+	}
+	for _, k := range o.Keys {
+		r := o.M[k]
+		if get(r, "liveChatSponsorshipsHeaderRenderer") != nil {
+			continue
+		}
+		if us, err := strconv.ParseInt(str(get(r, "timestampUsec")), 10, 64); err == nil && us > 0 {
+			return time.UnixMicro(us)
+		}
+	}
+	return time.Time{}
 }
 
 // parseItem turns one chat item into a message's fields, or nil for kinds

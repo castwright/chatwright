@@ -74,7 +74,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      CASTWRIGHT_REF: 30340fc097ecfd8b85c148547d177977695f6a7a
+      CASTWRIGHT_REF: 5ee679f2d733db9e560c013d825daeafaf32b937
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
