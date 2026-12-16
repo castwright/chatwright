@@ -120,3 +120,53 @@ func TestFallbackContinuationWindow(t *testing.T) {
 		t.Errorf("a later renderer close enough: %q", got)
 	}
 }
+
+// A healthy reader polls every 2 s, faster only when YouTube asks for it
+// (#194). Failures back off — errors and empty bodies exponentially, a 429
+// for at least 15 s — and the first good poll after comes back to 2 s.
+func TestPollEveryTwoSeconds(t *testing.T) {
+	ok := func(hint string) func(w http.ResponseWriter) {
+		return func(w http.ResponseWriter) {
+			w.Write([]byte(`{"continuationContents":{"liveChatContinuation":{"continuations":[{"timedContinuationData":{"continuation":"N"` + hint + `}}],"actions":[]}}}`))
+		}
+	}
+	status := func(code int) func(w http.ResponseWriter) {
+		return func(w http.ResponseWriter) { w.WriteHeader(code) }
+	}
+	cases := []struct {
+		name     string
+		reply    func(w http.ResponseWriter)
+		min, max time.Duration
+	}{
+		{"hint 10 s → 2 s", ok(`,"timeoutMs":10000`), 2 * time.Second, 2 * time.Second},
+		{"no hint → 2 s", ok(``), 2 * time.Second, 2 * time.Second},
+		{"hint 1.5 s is taken", ok(`,"timeoutMs":1500`), 1500 * time.Millisecond, 1500 * time.Millisecond},
+		{"hint 300 ms floors at 1 s", ok(`,"timeoutMs":300`), time.Second, time.Second},
+		{"HTTP 503 backs off", status(503), 4 * time.Second, 5 * time.Second},
+		{"empty body backs off further", func(w http.ResponseWriter) {}, 8 * time.Second, 9 * time.Second},
+		{"429 waits 15 s", status(429), 15 * time.Second, 15 * time.Second},
+		{"recovered → 2 s", ok(`,"timeoutMs":8000`), 2 * time.Second, 2 * time.Second},
+	}
+	var i int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cases[i].reply(w)
+	}))
+	defer srv.Close()
+	h := app.Handlers{
+		Message: func([]app.Field) {}, Status: func(string, string) {},
+		Remove: func(string) {}, RemoveAuthor: func(string) {}, Clear: func() {},
+	}
+	r := &Reader{URL: "https://www.youtube.com/watch?v=AAAAAAAAAAA", H: h, Origin: srv.URL, Rand: func() float64 { return 0.5 }}
+	r.defaults()
+	r.VideoID, r.APIKey, r.ClientVersion, r.Continuation = "AAAAAAAAAAA", "K", "2.0", "C"
+	for i = range cases {
+		c := cases[i]
+		next, after := r.Step(context.Background(), "poll")
+		if next != "poll" || after < c.min || after > c.max {
+			t.Errorf("%s: %s after %v, want poll after %v–%v", c.name, next, after, c.min, c.max)
+		}
+	}
+	if r.ErrStreak != 0 {
+		t.Errorf("errStreak = %d after a good poll", r.ErrStreak)
+	}
+}
