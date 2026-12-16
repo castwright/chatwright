@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.15.0](https://github.com/castwright/duplexchat/compare/v1.14.2...v1.15.0) (2026-12-16)
+
+
+### Features
+
+* **youtube:** take YouTube chat from Castwright's engine feed while it's live ([5f3cb2f](https://github.com/castwright/duplexchat/commit/5f3cb2f771968567631eeca41ec2883eea0f1f08))
+* **youtube:** take YouTube chat from Castwright's engine feed while it's live ([c98cd1b](https://github.com/castwright/duplexchat/commit/c98cd1bbe33ca31f487a6cddf04010d026f5f67f))
+
 ## [1.14.2](https://github.com/castwright/duplexchat/compare/v1.14.1...v1.14.2) (2026-12-16)
 
 
