@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.14.2](https://github.com/castwright/duplexchat/compare/v1.14.1...v1.14.2) (2026-12-16)
+
+
+### Performance
+
+* **youtube:** poll live chat every 2 s instead of up to 8 s ([860f4b0](https://github.com/castwright/duplexchat/commit/860f4b0da77fb6cb3f926253c26b49202e62374c))
+* **youtube:** poll live chat every 2 s instead of up to 8 s ([0b47e65](https://github.com/castwright/duplexchat/commit/0b47e65eace3360ddc8cebef22873b069455e000))
+
 ## [1.14.1](https://github.com/castwright/duplexchat/compare/v1.14.0...v1.14.1) (2026-12-13)
 
 
