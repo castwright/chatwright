@@ -212,6 +212,7 @@ func compareEvents(t *testing.T, got, want []event) {
 		case a.Event == "step":
 			bad = a.Step != b.Step
 		case a.Event == "later":
+			b.MS = ourPollWait(b)
 			bad = a.Next != b.Next || (a.MS != b.MS && (math.Abs(a.MS-b.MS) >= 1000 || b.MS == math.Trunc(b.MS)))
 		case a.Event == "fetch":
 			bad = a.Method != b.Method || a.URL != b.URL
@@ -237,6 +238,18 @@ func compareEvents(t *testing.T, got, want []event) {
 			t.Errorf("event %d\n got  %s\n want %s", i, raw(a), raw(b))
 		}
 	}
+}
+
+// ourPollWait is the one place duplexchat waits differently from
+// multichat on purpose (#194): a healthy poll waits PollEvery at most, where
+// multichat's lib/youtube.js clamped YouTube's hint to 1–8 s. Those waits are
+// the whole numbers 1000–8000 before a poll; back-off waits carry jitter
+// (fractional in the goldens) or are 15 s and up, and stay as recorded.
+func ourPollWait(e event) float64 {
+	if e.Next == "poll" && e.MS == math.Trunc(e.MS) && e.MS >= 1000 && e.MS <= 8000 {
+		return math.Min(e.MS, float64(PollEvery.Milliseconds()))
+	}
+	return e.MS
 }
 
 func TestFlowGoldens(t *testing.T) {

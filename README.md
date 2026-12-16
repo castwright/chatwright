@@ -529,7 +529,9 @@ needed for that and nothing else.
 
 - Only public chats are read. YouTube members-only chat requires authentication
   and isn't supported.
-- YouTube latency is a couple of seconds (polling); Twitch is near zero.
+- YouTube chat is polled every 2 s (sooner if YouTube asks), so a message can
+  sit up to 2 s plus YouTube's own delay before it shows; Twitch is near zero.
+  A failing or throttled poll backs off and comes back to 2 s once it recovers.
 - `config.json`: `host`/`port` can be changed (e.g. `"host": "0.0.0.0"` if OBS
   is on another machine). `replyTo` is written by the dock — it remembers which
   source each platform replies to. `infoPresets` is written by the stream info

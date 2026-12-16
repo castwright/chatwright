@@ -566,11 +566,23 @@ func (r *Reader) poll(ctx context.Context) (string, time.Duration) {
 	r.mu.Lock()
 	r.ErrStreak = 0
 	r.mu.Unlock()
-	wait := 5000.0
+	return "poll", pollWait(timeout)
+}
+
+// PollEvery is how often a healthy reader asks for new chat (#194). YouTube's
+// timeoutMs hint is usually 5–10 s; multichat waited it out (clamped to
+// 1–8 s), which left a message ~15 s from chat to overlay. The hint is taken
+// only when it asks for less, never under 1 s. Failures don't come through
+// here: pollFailed backs off from ~4 s, a 429/403 waits at least 15 s, and
+// the first good poll after either comes back to PollEvery.
+const PollEvery = 2 * time.Second
+
+func pollWait(timeout *float64) time.Duration {
+	wait := float64(PollEvery.Milliseconds())
 	if timeout != nil && *timeout != 0 {
-		wait = *timeout
+		wait = math.Min(wait, *timeout)
 	}
-	return "poll", ms(math.Max(1000, math.Min(8000, wait)))
+	return ms(math.Max(1000, wait))
 }
 
 func (r *Reader) pollFailed(ctx context.Context, err error) (string, time.Duration) {
