@@ -23,12 +23,12 @@ release; an old one is dropped only in a later release.
   duplexchat that provider (below). By default it doesn't: the engine reads
   Twitch EventSub and YouTube's official API itself.
 - Offers the overlay as a browser source (`plugin://duplexchat/overlay`) and
-  the reply dock as a desk dock (`plugin://duplexchat/dock`). `/info` isn't
+  the reply dock as a booth dock (`plugin://duplexchat/dock`). `/info` isn't
   offered — under Castwright the engine owns the title, category and tags.
   Their addresses are fixed, so `?theme=` doesn't apply: pick the overlay's
   and dock's themes in duplexchat's panel, and both switch live. Themes made in
   the theme editor show up there too.
-- Offers the dock's controls as actions, for the desk's chat panel, the
+- Offers the dock's controls as actions, for the booth's chat panel, the
   tablet page and Stream Deck keys (below).
 - Answers `GET /healthz`, which the engine checks every 10 s.
 - If the engine goes away, duplexchat carries on as the standalone app and
@@ -42,10 +42,13 @@ open, and YouTube pushes each message down it as it's sent. With
 (castwright/castwright#529) and stops polling the chat page for that
 broadcast. It's the same overlay and dock either way.
 
-- **Takes over** when the engine says its feed is reading the broadcast a
-  YouTube source is on. Lines the engine heard before then are shown if
-  they're newer than the chat page's last line. Lines it already showed are
-  dropped.
+- **Takes over** when the engine says its feed is reading a broadcast.
+  Lines the engine heard before then are shown if they're newer than the
+  chat page's last line. Lines it already showed are dropped.
+- **Follows the engine's broadcast**, not your list. The feed names the
+  broadcast and channel the engine is live on — Unlisted included. Its chat
+  shows even when no source reads it, YouTube replies go to it, and your own
+  YouTube sources pause until the engine goes off air.
 - **Hands back** when the feed stops (off air), pauses (YouTube quota),
   fails, goes quiet past the time the engine said, or the engine goes away.
   The chat page picks up where it was, and drops what the feed already
@@ -59,9 +62,11 @@ broadcast. It's the same overlay and dock either way.
   Chat colours come from YouTube's tier. Super Stickers show the amount
   without the sticker.
 - **How fast** depends on the engine. YouTube closes its stream every ~10 s
-  and the engine reopens it every 20 s by default, so some lines wait for the
-  next open. `CASTWRIGHT_YOUTUBE_EVENTS_MIN_GAP_S=10` on the engine reopens it
-  at once, at about twice the YouTube quota.
+  and the engine reopens it as soon as the day's quota allows — about every
+  12 s on a fresh day, stretching toward 60 s as the quota runs down. Chat
+  sent between opens arrives with the next one.
+  `CASTWRIGHT_YOUTUBE_EVENTS_MIN_GAP_S` on the engine sets a floor between
+  opens, to spend less quota at the cost of latency.
 
 The log says when it switches: `YouTube chat: taking it from Castwright's
 feed` and `… reading the chat page again`.
