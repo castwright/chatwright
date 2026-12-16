@@ -20,7 +20,11 @@ type gate struct {
 	scraped []time.Time
 }
 
-func (g *gate) Paused(video string) bool { g.mu.Lock(); defer g.mu.Unlock(); return g.paused && video == "AAAAAAAAAAA" }
+func (g *gate) Paused(video string) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.paused && video == "AAAAAAAAAAA"
+}
 func (g *gate) Scraped(video string, at time.Time, _ []app.Field) bool {
 	g.mu.Lock()
 	defer g.mu.Unlock()

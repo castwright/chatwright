@@ -93,7 +93,7 @@ func TestCastwrightYouTubeFeedFromTheBinary(t *testing.T) {
 	}
 	line := func(id, at, text string) map[string]any {
 		return map[string]any{"id": id, "at": at, "platform": "youtube", "video": "AAAAAAAAAAA",
-			"user": map[string]any{"id": "UCfeed", "display": "Feed", "roles": []string{"member"}},
+			"user":  map[string]any{"id": "UCfeed", "display": "Feed", "roles": []string{"member"}},
 			"parts": []any{map[string]any{"type": "text", "text": text}}, "kind": "chat", "type": "textMessageEvent"}
 	}
 	// The engine's first open: YouTube's backlog (the scraped line again,
