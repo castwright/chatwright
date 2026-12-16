@@ -17,6 +17,7 @@ description = "Two-way stream chat: one feed in, replies out. Twitch and YouTube
 
 permissions = [
   "chat:publish",
+  "chat:feed:youtube",
   "events:publish:twitch",
   "events:publish:youtube",
   "data:write:own",

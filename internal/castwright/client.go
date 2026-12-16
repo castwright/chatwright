@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -48,10 +49,27 @@ type Options struct {
 	// or the engine went away and didn't come back.
 	Shutdown func()
 
+	// YouTubeFeed takes the engine's YouTube chat feed
+	// (castwright/castwright#529) when this copy is granted
+	// chat:feed:youtube. May be nil.
+	YouTubeFeed YouTubeFeed
+
 	// Test seams. Zero values are the real ones.
 	Backoff func(attempt int) time.Duration
 	GiveUp  time.Duration // managed: how long without the engine before exiting
 }
+
+// YouTubeFeed is what the engine's chat.youtube.* events drive (ytfeed.Feed).
+type YouTubeFeed interface {
+	State(video, state string, expect time.Duration)
+	Message(data json.RawMessage)
+	Delete(id string)
+	DeleteUser(user string)
+	Lost()
+}
+
+// FeedScope is the scope that brings the engine's YouTube chat feed.
+const FeedScope = "chat:feed:youtube"
 
 // Feed listener queue: generous, so a burst of chat doesn't drop it.
 const listenBuffer = 1024
@@ -223,6 +241,9 @@ func (a *Adapter) session(ctx context.Context) (connected bool, err error) {
 		a.mu.Lock()
 		a.conn = nil
 		a.mu.Unlock()
+		if a.opts.YouTubeFeed != nil {
+			a.opts.YouTubeFeed.Lost()
+		}
 	}()
 	a.opts.Say(fmt.Sprintf("Castwright: connected to %s as a plugin (%s); providing %s.", a.opts.API, a.opts.Mode, a.providingList()))
 
@@ -433,11 +454,60 @@ func (a *Adapter) read(ctx context.Context, conn *ws.Conn) error {
 				a.mu.Unlock()
 				a.countsWanted(was)
 				a.opts.Say("Castwright: now providing " + a.providingList() + ".")
+				if a.opts.YouTubeFeed != nil && !a.usesFeed() {
+					a.opts.YouTubeFeed.Lost()
+				}
 			}
+		case strings.HasPrefix(f.Event, "chat.youtube."):
+			a.youtubeFeed(f.Event, f.Data)
 		case f.Event == "plugin.action":
 			go a.action(ctx, conn, f.Data)
 		}
 		// Anything else is from a later v1, or not for a plugin: ignored.
+	}
+}
+
+// usesFeed says whether YouTube chat comes from the engine's feed when it
+// has it: granted, and not the YouTube events provider (the feed doesn't
+// carry the typed events the chat page's reader publishes).
+func (a *Adapter) usesFeed() bool {
+	return a.opts.YouTubeFeed != nil && a.may(FeedScope, "") && !a.may("events:publish:youtube", "events.youtube")
+}
+
+// youtubeFeed hands one chat.youtube.* event to the feed.
+func (a *Adapter) youtubeFeed(event string, data json.RawMessage) {
+	if !a.usesFeed() {
+		return
+	}
+	feed := a.opts.YouTubeFeed
+	switch event {
+	case "chat.youtube.message":
+		feed.Message(data)
+	case "chat.youtube.delete":
+		var d struct {
+			ID string `json:"id"`
+		}
+		if json.Unmarshal(data, &d) == nil {
+			feed.Delete(d.ID)
+		}
+	case "chat.youtube.delete-user":
+		var d struct {
+			User struct {
+				ID string `json:"id"`
+			} `json:"user"`
+		}
+		if json.Unmarshal(data, &d) == nil {
+			feed.DeleteUser(d.User.ID)
+		}
+	case "chat.youtube.feed":
+		var d struct {
+			State   string `json:"state"`
+			Video   string `json:"video"`
+			ExpectS int64  `json:"expect_s"`
+		}
+		if json.Unmarshal(data, &d) == nil {
+			feed.State(d.Video, d.State, time.Duration(d.ExpectS)*time.Second)
+		}
 	}
 }
 

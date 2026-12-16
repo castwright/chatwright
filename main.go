@@ -32,6 +32,7 @@ import (
 	"github.com/castwright/duplexchat/internal/window"
 	"github.com/castwright/duplexchat/internal/youtube"
 	"github.com/castwright/duplexchat/internal/youtubesend"
+	"github.com/castwright/duplexchat/internal/ytfeed"
 )
 
 // version is set at release with -ldflags "-X main.version=…".
@@ -105,11 +106,16 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	}})
 	go feed.Run(ctx)
 	store := sources.NewStore(cfg, cfgPath, sources.Options{Warn: func(s string) { fmt.Fprintln(stderr, s) }})
-	chats := &app.App{Store: store, Hub: feed, Readers: map[string]app.Factory{
+	// YouTube chat from Castwright's engine while it has it (castwright#529);
+	// the chat page's reader otherwise. Only the Castwright adapter turns it on.
+	var chats *app.App
+	ytFeed := ytfeed.New(func(video string) (app.Handlers, bool) { return chats.YouTubeSource(video) },
+		func(line string) { fmt.Fprintln(stdout, "  "+line) }, nil)
+	chats = &app.App{Store: store, Hub: feed, Readers: map[string]app.Factory{
 		// DUPLEXCHAT_TWITCH_IRC points the reader at another IRC server (tests)
 		"twitch": twitch.Factory(emotes.New().For, getenv("DUPLEXCHAT_TWITCH_IRC")),
 		// DUPLEXCHAT_YOUTUBE_ORIGIN points the reader at another YouTube (tests)
-		"youtube": youtube.Factory(getenv("DUPLEXCHAT_YOUTUBE_ORIGIN")),
+		"youtube": youtube.GatedFactory(getenv("DUPLEXCHAT_YOUTUBE_ORIGIN"), ytFeed),
 	}}
 
 	// DUPLEXCHAT_TWITCH_HTTP points sending at another Twitch (tests): both
@@ -254,6 +260,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		},
 		wantCounts: func() { counts.Refresh(ctx) },
 		stdout:     stdout, stderr: stderr, stop: stop,
+		youtubeFeed: ytFeed,
 	})
 	castwrightCounting = counting
 	if events != nil {

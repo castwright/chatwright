@@ -17,6 +17,8 @@ release; an old one is dropped only in a later release.
 - Publishes chat to the engine: messages, moderator deletes, bans and
   timeouts, and clears. Only for the platforms the engine picked duplexchat
   for (`chat.twitch` and `chat.youtube`, both by default).
+- Takes YouTube chat from the engine while the engine is live on YouTube,
+  instead of polling YouTube's chat page (below).
 - Publishes stream events and the YouTube viewer count when the engine makes
   duplexchat that provider (below). By default it doesn't: the engine reads
   Twitch EventSub and YouTube's official API itself.
@@ -31,6 +33,43 @@ release; an old one is dropped only in a later release.
 - Answers `GET /healthz`, which the engine checks every 10 s.
 - If the engine goes away, duplexchat carries on as the standalone app and
   reconnects — 1 s, doubling to 30 s. Its own pages never wait on the engine.
+
+## YouTube chat from the engine
+
+While Castwright is live on YouTube it holds YouTube's own live chat stream
+open, and YouTube pushes each message down it as it's sent. With
+`chat:feed:youtube` granted, duplexchat takes YouTube chat from there
+(castwright/castwright#529) and stops polling the chat page for that
+broadcast. It's the same overlay and dock either way.
+
+- **Takes over** when the engine says its feed is reading the broadcast a
+  YouTube source is on. Lines the engine heard before then are shown if
+  they're newer than the chat page's last line. Lines it already showed are
+  dropped.
+- **Hands back** when the feed stops (off air), pauses (YouTube quota),
+  fails, goes quiet past the time the engine said, or the engine goes away.
+  The chat page picks up where it was, and drops what the feed already
+  showed. The two don't share message ids, so both hand-overs go by when
+  each line was sent.
+- **Not when duplexchat provides `events.youtube`:** the feed carries chat,
+  not the typed events that slot publishes, so the chat page keeps the chat.
+- **What's different:** the engine's feed has the Data API's text, so a
+  channel's custom emoji are images only when duplexchat has seen them on the
+  chat page this run, and a member's badge only when it's seen theirs. Super
+  Chat colours come from YouTube's tier. Super Stickers show the amount
+  without the sticker.
+- **How fast** depends on the engine. YouTube closes its stream every ~10 s
+  and the engine reopens it every 20 s by default, so some lines wait for the
+  next open. `CASTWRIGHT_YOUTUBE_EVENTS_MIN_GAP_S=10` on the engine reopens it
+  at once, at about twice the YouTube quota.
+
+The log says when it switches: `YouTube chat: taking it from Castwright's
+feed` and `… reading the chat page again`.
+
+**Upgrading:** the manifest now asks for `chat:feed:youtube`, so after the
+upgrade the engine holds duplexchat in `needs-approval` until you approve the
+new permission in the booth's plugin manager. It needs an engine that knows the
+scope (castwright/castwright#529); an older one marks the manifest invalid.
 
 ## Events and viewer counts
 

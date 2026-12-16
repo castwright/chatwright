@@ -10,6 +10,7 @@ import (
 	"github.com/castwright/duplexchat/internal/castwright"
 	"github.com/castwright/duplexchat/internal/hub"
 	"github.com/castwright/duplexchat/internal/server"
+	"github.com/castwright/duplexchat/internal/ytfeed"
 )
 
 // castwrightBuilt says whether this build has Castwright plugin mode (#111).
@@ -30,7 +31,8 @@ type castwrightRun struct {
 	wantCounts     func() // fresh viewer counts, now
 	log            func(string, any)
 	stdout, stderr io.Writer
-	stop           func() // ends the run, as a signal does
+	stop           func()       // ends the run, as a signal does
+	youtubeFeed    *ytfeed.Feed // the engine's YouTube chat, ahead of the chat page (castwright#529)
 }
 
 // startCastwright starts the adapter if the engine started this copy or
@@ -59,6 +61,7 @@ func startCastwright(ctx context.Context, r castwrightRun) (managed bool, counti
 		Say:            func(line string) { fmt.Fprintln(r.stdout, "  "+line) },
 		Shutdown:       r.stop,
 		WantCounts:     r.wantCounts,
+		YouTubeFeed:    r.youtubeFeed,
 	})
 	return s.Mode == castwright.Managed, a.Counting
 }

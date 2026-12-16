@@ -109,6 +109,20 @@ func (a *App) TwitchSource(login string) (Handlers, bool) {
 	return Handlers{}, false
 }
 
+// YouTubeSource is the handlers of the YouTube source whose reader is on
+// broadcast video (the first, if several are), for the engine's chat feed.
+func (a *App) YouTubeSource(video string) (Handlers, bool) {
+	if video == "" {
+		return Handlers{}, false
+	}
+	for _, e := range a.Store.List() {
+		if e.Platform == "youtube" && a.readerInfo(e.ID).VideoID == video {
+			return a.handlers(e.ID, e.Platform), true
+		}
+	}
+	return Handlers{}, false
+}
+
 // start builds and starts the reader for e, if its platform has one.
 func (a *App) start(e sources.Entry) {
 	f := a.Readers[e.Platform]
