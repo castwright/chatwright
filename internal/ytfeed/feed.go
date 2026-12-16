@@ -7,6 +7,13 @@
 // the feed stops, goes quiet or the engine goes away, the scraper picks up
 // where it left off.
 //
+// The engine's broadcast is the one to follow (castwright/castwright#555):
+// the engine goes live on the channel that owns its stream key, and its feed
+// says which video and channel that is. While it's reading, every configured
+// YouTube scraper waits, so chat from another channel never shows, and a
+// broadcast no source reads (an Unlisted one, or a channel that isn't in the
+// list) still gets its chat through a source of the feed's own.
+//
 // The two don't share message ids (the feed has the Data API's, the scraper
 // InnerTube's), so the hand-over in each direction goes by time: whatever
 // one side already showed up to its newest message's time, the other drops.
@@ -25,12 +32,29 @@ import (
 // Sources finds the handlers of the YouTube source reading video's chat.
 type Sources func(video string) (app.Handlers, bool)
 
+// Fallback is the handlers for video's chat when no source reads it: the
+// engine's own broadcast, on channel (castwright/castwright#555).
+type Fallback func(video string, channel Channel) app.Handlers
+
+// Channel is the YouTube channel the engine is live on, from its feed.
+type Channel struct {
+	ID    string
+	Title string
+}
+
+// Live is the broadcast the engine's feed is reading now.
+type Live struct {
+	Video   string
+	Channel Channel
+}
+
 // Feed is the gate between the engine's feed and the scrapers. Its zero
 // value isn't usable; make one with New.
 type Feed struct {
-	find Sources
-	say  func(string)
-	now  func() time.Time
+	find     Sources
+	fallback Fallback
+	say      func(string)
+	now      func() time.Time
 
 	mu     sync.Mutex
 	videos map[string]*video
@@ -47,6 +71,7 @@ type video struct {
 	pending []Message // heard while the scraper was in charge
 	seen    map[string]bool
 	seenQ   []string
+	channel Channel // the channel it's on, as the engine said
 }
 
 const (
@@ -68,6 +93,39 @@ func New(find Sources, say func(string), now func() time.Time) *Feed {
 	return &Feed{find: find, say: say, now: now, videos: map[string]*video{}, emoji: map[string]string{}, badges: map[string]string{}}
 }
 
+// SetFallback sets where a video no source reads gets its chat. Call it
+// before the feed is used.
+func (f *Feed) SetFallback(fb Fallback) { f.fallback = fb }
+
+// handlers is video's: the source reading it, else the fallback. The caller
+// doesn't hold f.mu.
+func (f *Feed) handlers(videoID string) (app.Handlers, bool) {
+	if h, ok := f.find(videoID); ok {
+		return h, true
+	}
+	if f.fallback == nil {
+		return app.Handlers{}, false
+	}
+	f.mu.Lock()
+	ch := f.video(videoID).channel
+	f.mu.Unlock()
+	return f.fallback(videoID, ch), true
+}
+
+// Live is the broadcast the engine is reading now, if it's reading one.
+func (f *Feed) Live() (Live, bool) {
+	if f == nil {
+		return Live{}, false
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	v := f.videos[f.last]
+	if f.last == "" || v == nil || !f.inCharge(v) {
+		return Live{}, false
+	}
+	return Live{Video: f.last, Channel: v.channel}, true
+}
+
 func (f *Feed) video(id string) *video {
 	v := f.videos[id]
 	if v == nil {
@@ -81,15 +139,21 @@ func (f *Feed) video(id string) *video {
 func (f *Feed) inCharge(v *video) bool { return f.now().Before(v.until) }
 
 // Paused says whether the scraper reading videoID should leave it to the
-// feed right now.
+// feed right now: while the engine is live on YouTube, every scraper does.
+// The engine's broadcast is the stream; another video's chat is another
+// stream's (castwright/castwright#555).
 func (f *Feed) Paused(videoID string) bool {
 	if f == nil || videoID == "" {
 		return false
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	v := f.videos[videoID]
-	return v != nil && f.inCharge(v)
+	for _, v := range f.videos {
+		if f.inCharge(v) {
+			return true
+		}
+	}
+	return false
 }
 
 // Scraped is the scraper's word on a message it's about to show, sent at
@@ -146,13 +210,19 @@ func (f *Feed) learn(fields []app.Field) {
 
 // State is chat.youtube.feed: reading puts the feed in charge of video for
 // expect (and shows what it heard while it wasn't, past what the scraper
-// showed); anything else hands video back to its scraper now.
-func (f *Feed) State(videoID, state string, expect time.Duration) {
+// showed); anything else hands video back to its scraper now. channelID
+// and channelTitle are the channel the engine says video is on (empty from
+// older engines).
+func (f *Feed) State(videoID, channelID, channelTitle, state string, expect time.Duration) {
 	if videoID == "" {
 		return
 	}
+	ch := Channel{ID: channelID, Title: channelTitle}
 	f.mu.Lock()
 	v := f.video(videoID)
+	if ch.ID != "" {
+		v.channel = ch
+	}
 	was := f.inCharge(v)
 	var show []Message
 	if state == "reading" && expect > 0 {
@@ -174,7 +244,11 @@ func (f *Feed) State(videoID, state string, expect time.Duration) {
 	f.mu.Unlock()
 	switch {
 	case now && !was:
-		f.say("YouTube chat: taking it from Castwright's feed (" + videoID + ").")
+		on := videoID
+		if ch.Title != "" {
+			on += " on " + ch.Title
+		}
+		f.say("YouTube chat: taking it from Castwright's feed (" + on + ").")
 	case was && !now:
 		f.say("YouTube chat: Castwright's feed is " + state + "; reading the chat page again.")
 	}
@@ -241,7 +315,7 @@ func (f *Feed) Message(raw json.RawMessage) {
 }
 
 func (f *Feed) deliver(m Message) {
-	h, ok := f.find(m.Video)
+	h, ok := f.handlers(m.Video)
 	if !ok {
 		return
 	}
@@ -279,7 +353,7 @@ func (f *Feed) lastSource() (app.Handlers, bool) {
 	if last == "" {
 		return app.Handlers{}, false
 	}
-	return f.find(last)
+	return f.handlers(last)
 }
 
 // ID is a feed message's id on the pages: the scraper's "yt:" prefix on the

@@ -93,7 +93,7 @@ func TestTheFeedTakesOverPastWhatTheScraperShowed(t *testing.T) {
 	if got := r.ids(); len(got) != 0 {
 		t.Fatalf("shown before the feed took over: %v", got)
 	}
-	r.feed.State("V", "reading", 80*time.Second)
+	r.feed.State("V", "", "", "reading", 80*time.Second)
 	if !r.feed.Paused("V") {
 		t.Fatal("the scraper isn't paused")
 	}
@@ -116,11 +116,11 @@ func TestTheScraperTakesBack(t *testing.T) {
 	for _, how := range []string{"stopped", "quiet", "lost"} {
 		t.Run(how, func(t *testing.T) {
 			r := newRig()
-			r.feed.State("V", "reading", 80*time.Second)
+			r.feed.State("V", "", "", "reading", 80*time.Second)
 			r.feed.Message(msg("N5", 5))
 			switch how {
 			case "stopped":
-				r.feed.State("V", "stopped", 0)
+				r.feed.State("V", "", "", "stopped", 0)
 			case "quiet":
 				r.now = r.now.Add(81 * time.Second)
 			case "lost":
@@ -148,21 +148,21 @@ func TestTheScraperTakesBack(t *testing.T) {
 // held, and a line held longer than two minutes isn't shown late.
 func TestPausedErrorAndStaleLines(t *testing.T) {
 	r := newRig()
-	r.feed.State("V", "reading", 80*time.Second)
-	r.feed.State("V", "paused", 300*time.Second)
+	r.feed.State("V", "", "", "reading", 80*time.Second)
+	r.feed.State("V", "", "", "paused", 300*time.Second)
 	if r.feed.Paused("V") {
 		t.Fatal("a paused feed has no chat to give")
 	}
 	r.feed.Message(msg("A", 10))
 	r.now = r.now.Add(3 * time.Minute)
-	r.feed.State("V", "reading", 80*time.Second)
+	r.feed.State("V", "", "", "reading", 80*time.Second)
 	if got := r.ids(); len(got) != 0 {
 		t.Fatalf("a three-minute-old line came back: %v", got)
 	}
-	r.feed.State("V", "error", 10*time.Second)
+	r.feed.State("V", "", "", "error", 10*time.Second)
 	r.feed.Message(msg("B", 11))
 	r.feed.Lost()
-	r.feed.State("V", "reading", 80*time.Second)
+	r.feed.State("V", "", "", "reading", 80*time.Second)
 	if got := r.ids(); len(got) != 0 {
 		t.Fatalf("a line from before the engine went away came back: %v", got)
 	}
@@ -172,7 +172,7 @@ func TestPausedErrorAndStaleLines(t *testing.T) {
 func TestRemovals(t *testing.T) {
 	r := newRig()
 	r.feed.Delete("X") // nothing heard yet: nowhere to send it
-	r.feed.State("V", "reading", 80*time.Second)
+	r.feed.State("V", "", "", "reading", 80*time.Second)
 	r.feed.Delete("LCC.1")
 	r.feed.DeleteUser("UCtroll")
 	if !reflect.DeepEqual(r.removed, []string{"yt:LCC.1"}) || !reflect.DeepEqual(r.authors, []string{"UCtroll"}) {
@@ -189,7 +189,7 @@ func TestMessagesLookLikeTheScrapers(t *testing.T) {
 		{Key: "author", Value: []app.Field{{Key: "key", Value: "UCm"}, {Key: "badgeUrl", Value: &badge}}},
 		{Key: "parts", Value: []app.Part{{T: "emote", URL: "https://yt3.example/wave.png", Alt: ":_benchwave:"}}},
 	})
-	r.feed.State("V", "reading", 80*time.Second)
+	r.feed.State("V", "", "", "reading", 80*time.Second)
 	at := t0.Add(time.Second).Format(time.RFC3339Nano)
 	r.feed.Message(json.RawMessage(`{"id":"M1","at":"` + at + `","platform":"youtube","video":"V",
 		"user":{"id":"UCm","display":"Member","roles":["broadcaster","moderator","member","verified","vip"],"avatar":"https://yt3.example/a.png"},
@@ -235,4 +235,78 @@ func TestNilFeed(t *testing.T) {
 		t.Error("a nil feed got in the way")
 	}
 	f.Lost()
+}
+
+// castwright#555: the engine went live on an Unlisted broadcast no source
+// reads (U, on another channel). Its chat goes through the fallback, named
+// for the engine's channel, instead of being dropped.
+func TestTheEnginesBroadcastIsFollowedWithoutASource(t *testing.T) {
+	r := newRig()
+	var got []string
+	var on Channel
+	r.feed.SetFallback(func(video string, ch Channel) app.Handlers {
+		on = ch
+		return app.Handlers{
+			Message: func(f []app.Field) { got = append(got, video+" "+field(f, "id").(string)) },
+			Remove:  func(id string) { got = append(got, "remove "+id) },
+		}
+	})
+	if _, ok := r.feed.Live(); ok {
+		t.Fatal("live before the feed said anything")
+	}
+	r.feed.State("U", "UC-cupp", "IamMrCupp", "reading", 80*time.Second)
+	unlisted := json.RawMessage(strings.Replace(string(msg("L1", 5)), `"video":"V"`, `"video":"U"`, 1))
+	r.feed.Message(unlisted)
+	r.feed.Delete("L1")
+	if want := []string{"U yt:L1", "remove yt:L1"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+	if on != (Channel{ID: "UC-cupp", Title: "IamMrCupp"}) {
+		t.Errorf("the fallback was told %+v", on)
+	}
+	l, ok := r.feed.Live()
+	if !ok || l.Video != "U" || l.Channel.Title != "IamMrCupp" {
+		t.Errorf("live: %+v %v", l, ok)
+	}
+	if len(r.said) != 1 || !strings.Contains(r.said[0], "(U on IamMrCupp)") {
+		t.Errorf("said %q", r.said)
+	}
+	// Off air: nothing is live, and V's own source would read again.
+	r.feed.State("U", "UC-cupp", "IamMrCupp", "stopped", 0)
+	if _, ok := r.feed.Live(); ok {
+		t.Error("still live after stopped")
+	}
+}
+
+// castwright#555: while the engine is live on YouTube, every configured
+// YouTube scraper waits, whichever video it reads: another video's chat is
+// another stream's. Off air they're back.
+func TestEveryScraperWaitsWhileTheEngineIsLiveOnYouTube(t *testing.T) {
+	r := newRig()
+	r.feed.State("U", "UC-cupp", "IamMrCupp", "reading", 80*time.Second)
+	for _, v := range []string{"V", "U", "OTHER"} {
+		if !r.feed.Paused(v) {
+			t.Errorf("the scraper on %s isn't paused", v)
+		}
+	}
+	r.now = r.now.Add(81 * time.Second) // the feed went quiet
+	if r.feed.Paused("OTHER") {
+		t.Error("still paused after the feed went quiet")
+	}
+	r.feed.State("U", "UC-cupp", "IamMrCupp", "reading", 80*time.Second)
+	r.feed.Lost()
+	if r.feed.Paused("V") {
+		t.Error("still paused after the engine went away")
+	}
+}
+
+// Without a fallback (and a source that isn't there), a line is dropped as
+// before: nothing panics.
+func TestNoFallbackNoSource(t *testing.T) {
+	r := newRig()
+	r.feed.State("U", "", "", "reading", 80*time.Second)
+	r.feed.Message(json.RawMessage(strings.Replace(string(msg("L1", 5)), `"video":"V"`, `"video":"U"`, 1)))
+	if got := r.ids(); len(got) != 0 {
+		t.Fatalf("got %v", got)
+	}
 }

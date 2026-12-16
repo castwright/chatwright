@@ -77,6 +77,10 @@ type App struct {
 	// rather than at the next tick (multichat server.js at b9f26d7). It
 	// must not block. May be nil.
 	YouTubeLive func()
+	// EngineLive says which YouTube broadcast Castwright's engine is live on
+	// and reading chat for, when it is: its video, and the channel's id and
+	// title (castwright/castwright#555). Replies follow it. May be nil.
+	EngineLive func() (video, channelID, channelTitle string, ok bool)
 
 	mu                sync.Mutex
 	adapters          map[string]Adapter
@@ -121,6 +125,34 @@ func (a *App) YouTubeSource(video string) (Handlers, bool) {
 		}
 	}
 	return Handlers{}, false
+}
+
+// EngineSourceID is the source the engine's YouTube broadcast's chat goes
+// out under when no source in the list reads that broadcast: an Unlisted
+// one, or a channel that isn't in the list (castwright/castwright#555).
+const EngineSourceID = "castwright-youtube"
+
+// EngineYouTube is the handlers for the engine's broadcast video, on the
+// channel titled title, when no source reads it. Its lines look like any
+// YouTube source's, under EngineSourceID.
+func (a *App) EngineYouTube(video, title string) Handlers {
+	e := sources.Entry{ID: EngineSourceID, Platform: "youtube", Channel: title, State: "live"}
+	if e.Channel == "" {
+		e.Channel = "youtube"
+	}
+	return Handlers{
+		Message: func(fields []Field) {
+			if ignored(fields, e.Platform, a.Store) {
+				return
+			}
+			a.Hub.Publish(BuildMsg(fields, e, a.now()))
+		},
+		Remove:       a.Hub.Remove,
+		RemoveAuthor: func(key string) { a.Hub.RemoveAuthor(e.ID, key) },
+		Clear:        func() { a.Hub.ClearSource(e.ID) },
+		Status:       func(string, string) {},
+		Meta:         func(string) {},
+	}
 }
 
 // start builds and starts the reader for e, if its platform has one.
@@ -195,8 +227,39 @@ func (a *App) ViewerSources() []viewers.Source {
 	return out
 }
 
-// Targets is where replies go, per platform (lib/targets.js get()).
-func (a *App) Targets() map[string]targets.Target { return a.Store.Targets(a.readerInfo) }
+// Targets is where replies go, per platform (lib/targets.js get()). While
+// Castwright's engine is live on YouTube, YouTube replies go to the engine's
+// broadcast, whatever the list says: that's the stream people are watching
+// (castwright/castwright#555).
+func (a *App) Targets() map[string]targets.Target {
+	t := a.Store.Targets(a.readerInfo)
+	if a.EngineLive == nil {
+		return t
+	}
+	video, owner, title, ok := a.EngineLive()
+	if !ok || video == "" {
+		return t
+	}
+	label := title
+	if label == "" {
+		label = "YouTube"
+	}
+	label += " · video " + video + " (Castwright)"
+	yt := t["youtube"]
+	yt.Choices = append([]targets.Choice{{ID: EngineSourceID, Label: label}}, yt.Choices...)
+	yt.Pinned, yt.SourceID, yt.Label = true, EngineSourceID, label
+	yt.VideoID = &video
+	yt.OwnerID, yt.Channel = nil, nil
+	if owner != "" {
+		yt.OwnerID = &owner
+	}
+	if title != "" {
+		yt.Channel = &title
+	}
+	yt.Key = EngineSourceID + ":" + video
+	t["youtube"] = yt
+	return t
+}
 
 // SetTarget is an explicit pick from the dock. On a change the choice is
 // saved and the pages are told, as multichat's onChange does.

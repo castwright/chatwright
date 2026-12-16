@@ -134,3 +134,97 @@ func TestCastwrightYouTubeFeedFromTheBinary(t *testing.T) {
 		t.Error("the token was printed")
 	}
 }
+
+// castwright#555, as it happened on 2026-12-16: duplexchat's list reads one
+// channel's broadcast (AAAAAAAAAAA), the engine goes live on another
+// channel's Unlisted broadcast that no source reads. Its chat used to be
+// dropped; now it's published, and the configured source's chat page waits
+// while the engine is live on YouTube.
+func TestCastwrightFeedFollowsTheEnginesUnlistedBroadcastFromTheBinary(t *testing.T) {
+	if !castwrightBuilt {
+		t.Skip("built without Castwright mode")
+	}
+	watch, err := os.ReadFile(golden.Path("youtube", "pages", "watch-live.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	chat, _ := os.ReadFile(golden.Path("youtube", "pages", "live-chat.html"))
+	var polls atomic.Int64
+	const quiet = `{"continuationContents":{"liveChatContinuation":{"continuations":[{"timedContinuationData":{"continuation":"N","timeoutMs":1000}}],"actions":[]}}}`
+	yt := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/watch":
+			w.Write(watch)
+		case r.URL.Path == "/live_chat":
+			w.Write(chat)
+		case r.URL.Path == "/oembed":
+			io.WriteString(w, `{"author_name":"Example Channel"}`)
+		case strings.HasPrefix(r.URL.Path, "/youtubei/v1/live_chat/get_live_chat"):
+			polls.Add(1)
+			io.WriteString(w, quiet)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer yt.Close()
+
+	engine := castwrighttest.New(pluginToken,
+		[]string{"chat:publish", "chat:feed:youtube", "actions:provide", "sources:provide", "docks:provide"},
+		[]string{"chat.youtube"})
+	defer engine.Close()
+	dir := t.TempDir()
+	writeConfig(t, dir, map[string]any{"port": freePort(t), "sources": youtubeSources()})
+	tokenFile := filepath.Join(t.TempDir(), "token")
+	os.WriteFile(tokenFile, []byte(pluginToken), 0o600)
+	a := startArgs(t, dir, nil, "DUPLEXCHAT_YOUTUBE_ORIGIN="+yt.URL,
+		"CASTWRIGHT_API="+engine.URL, "CASTWRIGHT_PLUGIN_TOKEN_FILE="+tokenFile, "CASTWRIGHT_PLUGIN_API=1")
+	conn, ok := engine.WaitConnected(10 * time.Second)
+	if !ok {
+		t.Fatalf("no hello:\n%s", a.out.String())
+	}
+	// The configured source is reading its own broadcast.
+	deadline := time.Now().Add(10 * time.Second)
+	for polls.Load() == 0 {
+		if time.Now().After(deadline) {
+			t.Fatalf("the configured source never polled:\n%s", a.out.String())
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	const unlisted = "G5unlisted1"
+	conn.Event("chat.youtube.feed", map[string]any{"state": "reading", "video": unlisted, "expect_s": 80,
+		"channel": map[string]any{"id": "UC-cupp", "title": "IamMrCupp"}})
+	conn.Event("chat.youtube.message", map[string]any{"id": "LCC.u1", "at": "2026-12-16T08:10:00Z",
+		"platform": "youtube", "video": unlisted,
+		"user":  map[string]any{"id": "UCaaron", "display": "Aaron", "roles": []string{"broadcaster"}},
+		"parts": []any{map[string]any{"type": "text", "text": "can you see this"}}, "kind": "chat", "type": "textMessageEvent"})
+	for {
+		c, ok := engine.NextCall("chat.publish", 10*time.Second)
+		if !ok {
+			t.Fatalf("the engine's broadcast's chat was never published:\n%s", a.out.String())
+		}
+		if strings.Contains(string(c.Params), "SEED_") {
+			continue
+		}
+		var p struct {
+			Data struct {
+				ID       string `json:"id"`
+				Platform string `json:"platform"`
+			} `json:"data"`
+		}
+		json.Unmarshal(c.Params, &p)
+		if p.Data.ID != "yt:LCC.u1" || p.Data.Platform != "youtube" {
+			t.Fatalf("published %s", c.Params)
+		}
+		break
+	}
+	// The configured source's chat page waits while the engine is live.
+	time.Sleep(1500 * time.Millisecond)
+	before := polls.Load()
+	time.Sleep(2500 * time.Millisecond)
+	if n := polls.Load(); n != before {
+		t.Errorf("the other channel's chat page was polled %d times while the engine was live", n-before)
+	}
+	if out := a.out.String(); !strings.Contains(out, "("+unlisted+" on IamMrCupp)") {
+		t.Errorf("no hand-over line naming the engine's broadcast in:\n%s", out)
+	}
+}
