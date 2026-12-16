@@ -419,6 +419,13 @@ Stream Deck key can call: reply, clear, reply target. When the engine picks it,
 it also supplies stream events and the YouTube viewer count. Everything on the
 OBS side keeps working the same.
 
+While Castwright is live on YouTube, the engine already holds YouTube's own chat
+stream open, so duplexchat takes YouTube chat from it instead of polling. Lines
+arrive as YouTube pushes them, at no extra quota. If that feed stops or goes
+quiet, duplexchat goes back to polling without a gap. It needs the
+`chat:feed:youtube` permission, so after upgrading, approve duplexchat again in
+the booth's plugin manager.
+
 You need the engine first. Each [Castwright release](https://github.com/castwright/castwright/releases)
 has a `.deb` for Ubuntu and a macOS tarball; the engine's README covers
 [installing them](https://github.com/castwright/castwright#install).
@@ -531,6 +538,8 @@ needed for that and nothing else.
   and isn't supported.
 - YouTube chat is polled every 2 s (sooner if YouTube asks), so a message can
   sit up to 2 s plus YouTube's own delay before it shows; Twitch is near zero.
+  Under a live Castwright engine it comes pushed instead (see
+  [With Castwright](#with-castwright)).
   A failing or throttled poll backs off and comes back to 2 s once it recovers.
 - `config.json`: `host`/`port` can be changed (e.g. `"host": "0.0.0.0"` if OBS
   is on another machine). `replyTo` is written by the dock — it remembers which
