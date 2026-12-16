@@ -61,7 +61,9 @@ type Options struct {
 
 // YouTubeFeed is what the engine's chat.youtube.* events drive (ytfeed.Feed).
 type YouTubeFeed interface {
-	State(video, state string, expect time.Duration)
+	// State is chat.youtube.feed; channelID and channelTitle are the channel
+	// the video is on (empty from engines that don't say).
+	State(video, channelID, channelTitle, state string, expect time.Duration)
 	Message(data json.RawMessage)
 	Delete(id string)
 	DeleteUser(user string)
@@ -503,10 +505,14 @@ func (a *Adapter) youtubeFeed(event string, data json.RawMessage) {
 		var d struct {
 			State   string `json:"state"`
 			Video   string `json:"video"`
-			ExpectS int64  `json:"expect_s"`
+			Channel struct {
+				ID    string `json:"id"`
+				Title string `json:"title"`
+			} `json:"channel"`
+			ExpectS int64 `json:"expect_s"`
 		}
 		if json.Unmarshal(data, &d) == nil {
-			feed.State(d.Video, d.State, time.Duration(d.ExpectS)*time.Second)
+			feed.State(d.Video, d.Channel.ID, d.Channel.Title, d.State, time.Duration(d.ExpectS)*time.Second)
 		}
 	}
 }

@@ -111,12 +111,20 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	var chats *app.App
 	ytFeed := ytfeed.New(func(video string) (app.Handlers, bool) { return chats.YouTubeSource(video) },
 		func(line string) { fmt.Fprintln(stdout, "  "+line) }, nil)
+	// The engine's broadcast when no source reads it: Unlisted, or a channel
+	// that isn't in the list (castwright#555).
+	ytFeed.SetFallback(func(video string, ch ytfeed.Channel) app.Handlers { return chats.EngineYouTube(video, ch.Title) })
 	chats = &app.App{Store: store, Hub: feed, Readers: map[string]app.Factory{
 		// DUPLEXCHAT_TWITCH_IRC points the reader at another IRC server (tests)
 		"twitch": twitch.Factory(emotes.New().For, getenv("DUPLEXCHAT_TWITCH_IRC")),
 		// DUPLEXCHAT_YOUTUBE_ORIGIN points the reader at another YouTube (tests)
 		"youtube": youtube.GatedFactory(getenv("DUPLEXCHAT_YOUTUBE_ORIGIN"), ytFeed),
 	}}
+	// Replies follow the engine's broadcast while it's live (castwright#555).
+	chats.EngineLive = func() (string, string, string, bool) {
+		l, ok := ytFeed.Live()
+		return l.Video, l.Channel.ID, l.Channel.Title, ok
+	}
 
 	// DUPLEXCHAT_TWITCH_HTTP points sending at another Twitch (tests): both
 	// id.twitch.tv and api.twitch.tv at one origin

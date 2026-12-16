@@ -18,8 +18,12 @@ type fakeFeed struct {
 }
 
 func (f *fakeFeed) add(s string) { f.mu.Lock(); f.calls = append(f.calls, s); f.mu.Unlock() }
-func (f *fakeFeed) State(video, state string, expect time.Duration) {
-	f.add(fmt.Sprintf("state %s %s %s", video, state, expect))
+func (f *fakeFeed) State(video, channelID, channelTitle, state string, expect time.Duration) {
+	on := ""
+	if channelID != "" {
+		on = " on " + channelID + "/" + channelTitle
+	}
+	f.add(fmt.Sprintf("state %s%s %s %s", video, on, state, expect))
 }
 func (f *fakeFeed) Message(data json.RawMessage) {
 	var m struct{ ID string }
@@ -47,7 +51,8 @@ func sendFeed(t *testing.T, r *rig) *castwrighttest.Conn {
 		{"chat.youtube.message", map[string]any{"id": "LCC.1", "video": "V"}},
 		{"chat.youtube.delete", map[string]any{"platform": "youtube", "id": "LCC.1"}},
 		{"chat.youtube.delete-user", map[string]any{"platform": "youtube", "user": map[string]any{"id": "UCtroll"}}},
-		{"chat.youtube.feed", map[string]any{"state": "reading", "video": "V", "expect_s": 80}},
+		{"chat.youtube.feed", map[string]any{"state": "reading", "video": "V", "expect_s": 80,
+			"channel": map[string]any{"id": "UC-cupp", "title": "IamMrCupp"}}},
 	} {
 		if err := c.Event(e.name, e.data); err != nil {
 			t.Fatal(err)
@@ -64,7 +69,7 @@ func TestTheYouTubeFeedReachesTheFeed(t *testing.T) {
 	f := &fakeFeed{}
 	r := newRigGranted(t, Attached, feedGrant, allChat, func(o *Options) { o.YouTubeFeed = f })
 	c := sendFeed(t, r)
-	want := []string{"message LCC.1", "delete LCC.1", "delete-user UCtroll", "state V reading 1m20s"}
+	want := []string{"message LCC.1", "delete LCC.1", "delete-user UCtroll", "state V on UC-cupp/IamMrCupp reading 1m20s"}
 	waitFor(t, "the feed's events", func() bool { return len(f.got()) >= len(want) })
 	if got := f.got(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %q, want %q", got, want)

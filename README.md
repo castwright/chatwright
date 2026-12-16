@@ -426,6 +426,14 @@ quiet, duplexchat goes back to polling without a gap. It needs the
 `chat:feed:youtube` permission, so after upgrading, approve duplexchat again in
 the booth's plugin manager.
 
+**The engine's broadcast wins.** Castwright goes live on the channel that owns
+its stream key, and its feed says which broadcast and channel that is. While
+it's live on YouTube, duplexchat shows that broadcast's chat even if no source
+in your list reads it — an Unlisted test, or a channel you never added — and
+sends YouTube replies there. Your own YouTube sources pause until the engine
+goes off air, so a list that still points at last week's channel can't put the
+wrong chat on screen.
+
 You need the engine first. Each [Castwright release](https://github.com/castwright/castwright/releases)
 has a `.deb` for Ubuntu and a macOS tarball; the engine's README covers
 [installing them](https://github.com/castwright/castwright#install).
