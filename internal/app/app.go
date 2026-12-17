@@ -77,9 +77,10 @@ type App struct {
 	// rather than at the next tick (multichat server.js at b9f26d7). It
 	// must not block. May be nil.
 	YouTubeLive func()
-	// EngineLive says which YouTube broadcast Castwright's engine is live on
-	// and reading chat for, when it is: its video, and the channel's id and
-	// title (castwright/castwright#555). Replies follow it. May be nil.
+	// EngineLive says which YouTube broadcast Castwright's engine is live on,
+	// when it is: its video, and the channel's id and title
+	// (castwright/castwright#555). Replies follow it, whether or not the
+	// engine's chat feed is reading (#205). May be nil.
 	EngineLive func() (video, channelID, channelTitle string, ok bool)
 
 	mu                sync.Mutex
