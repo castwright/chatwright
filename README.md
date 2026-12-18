@@ -434,6 +434,12 @@ sends YouTube replies there. Your own YouTube sources pause until the engine
 goes off air, so a list that still points at last week's channel can't put the
 wrong chat on screen.
 
+Replies stay on that broadcast for as long as the engine is live, even if its chat
+feed errors or gives up — a feed that's struggling doesn't mean the stream is off
+air. They go back to the dock's own pick only once the engine says it's stopped
+(off air), or duplexchat loses the engine. Without that, a hiccup in the feed would
+send replies to whatever chat the dock had saved, which can be another channel's.
+
 You need the engine first. Each [Castwright release](https://github.com/castwright/castwright/releases)
 has a `.deb` for Ubuntu and a macOS tarball; the engine's README covers
 [installing them](https://github.com/castwright/castwright#install).
