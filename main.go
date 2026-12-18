@@ -120,9 +120,10 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		// DUPLEXCHAT_YOUTUBE_ORIGIN points the reader at another YouTube (tests)
 		"youtube": youtube.GatedFactory(getenv("DUPLEXCHAT_YOUTUBE_ORIGIN"), ytFeed),
 	}}
-	// Replies follow the engine's broadcast while it's live (castwright#555).
+	// Replies follow the engine's broadcast while it's live (castwright#555),
+	// whatever its chat feed's health (#205).
 	chats.EngineLive = func() (string, string, string, bool) {
-		l, ok := ytFeed.Live()
+		l, ok := ytFeed.Following()
 		return l.Video, l.Channel.ID, l.Channel.Title, ok
 	}
 

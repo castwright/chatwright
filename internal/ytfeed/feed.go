@@ -59,6 +59,7 @@ type Feed struct {
 	mu     sync.Mutex
 	videos map[string]*video
 	last   string            // the newest video heard of, for removals
+	follow string            // the engine's broadcast, for replies (Following)
 	emoji  map[string]string // ":_name:" → image, learned from the scraper
 	badges map[string]string // author key → member badge, learned from the scraper
 }
@@ -124,6 +125,25 @@ func (f *Feed) Live() (Live, bool) {
 		return Live{}, false
 	}
 	return Live{Video: f.last, Channel: v.channel}, true
+}
+
+// Following is the broadcast the engine is live on, for replies
+// (castwright/duplexchat#205). Unlike Live it doesn't care whether the feed
+// is healthy: a feed that's ended or failing doesn't mean the stream is off
+// air, and falling back to the dock's pick would send replies to whatever
+// chat that is — on the bench, another channel's. It holds the last video
+// the feed's state named until the engine says it's done with it: stopped,
+// Lost, or another video going live.
+func (f *Feed) Following() (Live, bool) {
+	if f == nil {
+		return Live{}, false
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.follow == "" {
+		return Live{}, false
+	}
+	return Live{Video: f.follow, Channel: f.videos[f.follow].channel}, true
 }
 
 func (f *Feed) video(id string) *video {
@@ -224,6 +244,23 @@ func (f *Feed) State(videoID, channelID, channelTitle, state string, expect time
 		v.channel = ch
 	}
 	was := f.inCharge(v)
+	// The reply pin (Following). stopped is the engine going off air, so it
+	// lets go. ended keeps it on purpose: it can mean the broadcast really
+	// finished, but it can also be the feed giving up on a broadcast that's
+	// still live (castwright/castwright#624), and the engine sends no
+	// stopped after it. A reply to a finished broadcast fails; a reply to
+	// the dock's pick lands in someone else's chat. Every other state
+	// (reading, paused, error, connecting) is the engine still live. Only
+	// reading moves the pin to another video, so a late state from the
+	// previous broadcast can't pull it back.
+	switch {
+	case state == "stopped":
+		if f.follow == videoID {
+			f.follow = ""
+		}
+	case state == "reading" || f.follow == "" || f.follow == videoID:
+		f.follow = videoID
+	}
 	var show []Message
 	if state == "reading" && expect > 0 {
 		f.last = videoID
@@ -265,6 +302,7 @@ func (f *Feed) Lost() {
 	}
 	f.mu.Lock()
 	had := false
+	f.follow = ""
 	for _, v := range f.videos {
 		had = had || f.inCharge(v)
 		v.until, v.pending = time.Time{}, nil
