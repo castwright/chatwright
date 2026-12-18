@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.15.2](https://github.com/castwright/duplexchat/compare/v1.15.1...v1.15.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **targets:** keep YouTube replies on the engine's broadcast while it's live ([6b31986](https://github.com/castwright/duplexchat/commit/6b319862f5c51b2752bcac53b76053a030a7e3cf))
+* **targets:** keep YouTube replies on the engine's broadcast while it's live ([d420922](https://github.com/castwright/duplexchat/commit/d42092284bd02d42a49a1f58d2578bda4a408d07))
+
 ## [1.15.1](https://github.com/castwright/duplexchat/compare/v1.15.0...v1.15.1) (2026-12-16)
 
 
