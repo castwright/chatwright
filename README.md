@@ -157,9 +157,9 @@ chats and answer from the same box.
   the dock. Adding more sources never moves it; removing it leaves that platform
   with no target rather than hopping to another. A send is refused if the target
   changed since the dock last showed it.
-- A character counter follows the tightest limit of the chats you're aiming at.
-  A message too long for one of them is refused before anything is sent to
-  either.
+- A character counter follows the tightest limit of the chats you're aiming at
+  — Twitch takes 500 characters, YouTube 200. A message too long for one of them
+  is refused before anything is sent to either.
 - **Clear chat**, top right, wipes both chats from the overlay and the dock —
   the panel's button, without leaving OBS. It takes two presses: the first
   turns it into *Clear both chats?*, a second within four seconds clears. A
