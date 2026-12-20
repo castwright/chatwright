@@ -74,6 +74,15 @@ type ActionStatus struct {
 	SignedIn bool
 	Missing  []string // permissions the sign-in lacks
 	Actions  []string // what the platform can do so far; nil: every action
+	Raid     *Raid    // a raid counting down, if any (Twitch)
+}
+
+// Raid is a raid Twitch is counting down: the dock shows it with a Cancel
+// button. Twitch says nothing when the raid goes out or is cancelled
+// elsewhere, so it's dropped once Twitch's countdown would have run out.
+type Raid struct {
+	To        string `json:"to"`
+	StartedAt string `json:"startedAt"` // RFC 3339, as Twitch gave it
 }
 
 // ActionStater says what a platform's sign-in means for channel actions. A
@@ -444,6 +453,7 @@ type PlatformActions struct {
 	SignedIn bool     `json:"signedIn"`
 	Missing  []string `json:"missing"`
 	Actions  []string `json:"actions"` // what this build can do there; empty until a platform has them
+	Raid     *Raid    `json:"raid,omitempty"`
 }
 
 // ActsState is GET /api/act/state.
@@ -467,6 +477,7 @@ func (s *Server) ActState() ActsState {
 		if stater != nil {
 			st := stater.ActionStatus()
 			pa.SignedIn = st.SignedIn
+			pa.Raid = st.Raid
 			if st.Missing != nil {
 				pa.Missing = st.Missing
 			}

@@ -22,8 +22,8 @@ package twitchsend
 import "github.com/castwright/duplexchat/internal/server"
 
 // actionsReady says /setup may show the channel actions switch. It stays
-// false until Twitch's actions themselves are built (plan todo 4), so a
-// release in between doesn't offer a switch that does nothing.
+// false until the dock has its actions menu (plan todo 6), so a release in
+// between doesn't offer a switch that does nothing visible.
 var actionsReady = false
 
 // ActionScopes is what channel actions need, in the order /setup lists them.
@@ -83,11 +83,12 @@ func (s *Sender) askActionScopes(asked bool) bool {
 // /api/act/state.
 func (s *Sender) ActionStatus() server.ActionStatus {
 	st := server.ActionStatus{SignedIn: s.Status().SignedIn, Missing: s.MissingActionScopes()}
-	for _, a := range []string{"delete", "timeout", "ban", "unban", "warn", "clear-chat", "modes"} {
-		if moderation[a] {
+	for _, a := range actionList {
+		if twitchActions[a] {
 			st.Actions = append(st.Actions, a)
 		}
 	}
+	st.Raid = s.pendingRaid()
 	if st.Missing == nil {
 		st.Missing = []string{}
 	}
