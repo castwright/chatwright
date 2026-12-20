@@ -13,7 +13,7 @@ func TestEmbeddedPages(t *testing.T) {
 	want := []string{
 		"panel.html", "dock.html", "setup.html", "info.html", "overlay.html",
 		"overlay.css", "info-logic.js", "dock-logic.js", "viewer-bar.js",
-		"overlay-options.js", "setup-logic.js", "favicon.svg",
+		"overlay-options.js", "setup-logic.js", "actions-logic.js", "favicon.svg",
 	}
 	p := pages()
 	for _, name := range want {

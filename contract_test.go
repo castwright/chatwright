@@ -15,7 +15,7 @@ import (
 	"testing"
 )
 
-var localURL = regexp.MustCompile("['\"`](/(?:api|fonts|events|overlay|dock|setup|info|viewer-bar|dock-logic|info-logic|overlay-options|favicon)[^'\"`?#$ ]*)")
+var localURL = regexp.MustCompile("['\"`](/(?:api|fonts|events|overlay|dock|setup|info|viewer-bar|dock-logic|info-logic|actions-logic|overlay-options|favicon)[^'\"`?#$ ]*)")
 
 // notYet are routes the pages call that arrive with later issues. When one
 // lands, move it out of here and the test checks it's really served.
@@ -41,6 +41,8 @@ var gated = map[string]string{
 	"/api/setup/youtube/client":  "POST",
 	"/api/setup/youtube/viewers": "POST",
 	"/api/act/settings":          "POST", // the channel actions switch (#109)
+	"/api/act/state":             "GET",  // what the dock's message menu offers (#109)
+	"/api/act/":                  "POST", // + <platform>/<action>
 
 	"/api/info/state":          "GET",
 	"/api/info/current":        "GET",
@@ -51,7 +53,7 @@ var gated = map[string]string{
 }
 
 // suffix completes a prefix route the pages build on.
-var suffix = map[string]string{"/api/sources/": "abcd1234", "/api/setup/": "twitch/client"}
+var suffix = map[string]string{"/api/sources/": "abcd1234", "/api/setup/": "twitch/client", "/api/act/": "twitch/delete"}
 
 func referenced(t *testing.T) map[string][]string {
 	t.Helper()

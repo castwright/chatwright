@@ -33,6 +33,7 @@ var routes = map[string]string{
 	"/theme-editor-logic.js": "theme-editor-logic.js", // not in multichat: the theme editor (#172)
 	"/theme-preview.js":      "theme-preview.js",      // not in multichat: the editor's preview (#172)
 	"/font-faces.js":         "font-faces.js",         // not in multichat: the fonts folder as @font-face
+	"/actions-logic.js":      "actions-logic.js",      // not in multichat: channel actions in the dock (#109)
 	"/favicon.svg":           "favicon.svg",
 }
 
