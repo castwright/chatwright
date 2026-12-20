@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/duplexchat/internal/hub"
 	"github.com/castwright/duplexchat/internal/sources"
 	"github.com/castwright/duplexchat/internal/targets"
 )
@@ -681,7 +682,7 @@ func (r *Reader) emit(item any) {
 				return // the engine's feed showed it already
 			}
 		}
-		r.H.Message(fields)
+		r.H.Message(append(fields, app.RefField(hub.Ref{NativeID: strings.TrimPrefix(id, "yt:")})))
 		if r.H.Event == nil {
 			return
 		}

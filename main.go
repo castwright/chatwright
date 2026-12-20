@@ -16,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/castwright/duplexchat/internal/actions"
 	"github.com/castwright/duplexchat/internal/app"
 	"github.com/castwright/duplexchat/internal/applog"
 	"github.com/castwright/duplexchat/internal/config"
@@ -120,6 +121,9 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		// DUPLEXCHAT_YOUTUBE_ORIGIN points the reader at another YouTube (tests)
 		"youtube": youtube.GatedFactory(getenv("DUPLEXCHAT_YOUTUBE_ORIGIN"), ytFeed),
 	}}
+	// Every source's messages, by feed ID, for channel actions (#109).
+	refs := actions.NewIndex(actions.IndexCap)
+	chats.Refs = refs.Add
 	// Replies follow the engine's broadcast while it's live (castwright#555),
 	// whatever its chat feed's health (#205).
 	chats.EngineLive = func() (string, string, string, bool) {
