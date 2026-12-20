@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.0](https://github.com/castwright/duplexchat/compare/v1.16.0...v1.17.0) (2026-12-20)
+
+
+### Features
+
+* **twitch:** moderation through Helix for channel actions — ban, timeout, unban, delete, warn, clear chat, chat modes ([46650c9](https://github.com/castwright/duplexchat/commit/46650c9e921dfc36860570382424158b2211cddb))
+
 ## [1.16.0](https://github.com/castwright/duplexchat/compare/v1.15.2...v1.16.0) (2026-12-20)
 
 
