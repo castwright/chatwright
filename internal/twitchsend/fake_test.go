@@ -73,6 +73,17 @@ type fakeTwitch struct {
 	patch   func(c call) reply
 	search  func(c call) reply
 	patches []call
+	// mod scripts the moderation endpoints (#109); nil: Twitch's success
+	mod func(c call) reply
+}
+
+// modScope is the scope each moderation endpoint needs.
+var modScope = map[string]string{
+	"POST /helix/moderation/bans":     "moderator:manage:banned_users",
+	"DELETE /helix/moderation/bans":   "moderator:manage:banned_users",
+	"DELETE /helix/moderation/chat":   "moderator:manage:chat_messages",
+	"POST /helix/moderation/warnings": "moderator:manage:warnings",
+	"PATCH /helix/chat/settings":      "moderator:manage:chat_settings",
 }
 
 func newFake(t *testing.T, pendingPolls int) *fakeTwitch {
@@ -227,6 +238,20 @@ func (f *fakeTwitch) serve(w http.ResponseWriter, r *http.Request) {
 				map[string]any{"id": "509670", "name": "Example Category", "box_art_url": "https://static-cdn.jtvnw.net/ttv-boxart/509670-52x72.jpg"},
 				map[string]any{"name": "no id"},
 			}, "pagination": map[string]any{}}, nil}
+		}
+	case "POST /helix/moderation/bans", "DELETE /helix/moderation/bans", "DELETE /helix/moderation/chat",
+		"POST /helix/moderation/warnings", "PATCH /helix/chat/settings":
+		switch {
+		case !f.authed(c):
+			rep = invalid
+		case !strings.Contains(" "+f.asked+" ", " "+modScope[c.key]+" "):
+			rep = reply{401, map[string]any{"status": 401, "message": "Missing scope: " + modScope[c.key]}, nil}
+		case f.mod != nil:
+			rep = f.mod(c)
+		case c.method == "DELETE":
+			rep = reply{204, nil, nil}
+		default:
+			rep = reply{200, map[string]any{"data": []any{map[string]any{}}}, nil}
 		}
 	default:
 		rep = reply{404, map[string]any{"status": 404, "message": "no such fake route"}, nil}

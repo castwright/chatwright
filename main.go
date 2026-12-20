@@ -240,6 +240,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		Senders:    senders,
 		Actions:    store,
 		Refs:       refs,
+		Moderators: map[string]server.Moderator{"twitch": twitchSender},
 		Source: func(id string) (string, string, bool) {
 			e, ok := store.Get(id)
 			return e.Platform, e.Channel, ok

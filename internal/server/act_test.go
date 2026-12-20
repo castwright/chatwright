@@ -419,3 +419,14 @@ func TestActStateFromTheSender(t *testing.T) {
 		t.Fatalf("disabled: %v", out)
 	}
 }
+
+// A platform that has some of its actions so far lists only those, in the
+// dock's order.
+func TestActStateListsOnlyBuiltActions(t *testing.T) {
+	r := newActRig("twitch")
+	r.mods["twitch"].status = ActionStatus{SignedIn: true, Actions: []string{"modes", "ban", "delete"}}
+	_, out := r.do(http.MethodGet, "/api/act/state", map[string]string{"X-Dock-Token": "tok-123"}, "")
+	if got := out["twitch"].(map[string]any)["actions"]; !reflect.DeepEqual(got, []any{"delete", "ban", "modes"}) {
+		t.Fatalf("actions %v", got)
+	}
+}
