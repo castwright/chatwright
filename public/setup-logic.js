@@ -71,7 +71,7 @@
     const out = {
       on,
       text: on
-        ? 'Channel actions are on: the dock can ban, time out, delete, warn, change chat modes, raid, shout out and announce.'
+        ? 'Channel actions are on: each Twitch message in the dock has a ⋯ menu to delete it, time out, warn, shout out or ban its author.'
         : 'Channel actions are off. Turn them on to moderate, raid, shout out and announce from the dock. They need seven more Twitch permissions.',
       button: on ? 'Turn off channel actions' : 'Turn on channel actions',
       needs: null,

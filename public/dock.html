@@ -89,6 +89,39 @@
   #state .bad { color: var(--err); }
   #state a { color: var(--acc); }
   #state span + span::before { content: " · "; color: var(--mut); }
+  #state button.undo { background: none; border: 0; padding: 0; margin-left: 6px; color: var(--acc); font: inherit; text-decoration: underline; cursor: pointer; }
+  /* channel actions (#109): a ⋯ after each message, shown on hover and on keyboard
+     focus; inline, so the floating Clear chat button never sits on top of it */
+  .line .more {
+    display: none; margin-left: 6px; vertical-align: 1px; opacity: 0;
+    background: var(--chip); color: var(--mut); border: 1px solid var(--line); border-radius: 6px;
+    padding: 0 6px; font: inherit; font-size: 12px; line-height: 15px; cursor: pointer;
+  }
+  body.acts-twitch .line.twitch .more, body.acts-youtube .line.youtube .more { display: inline-block; }
+  .line.mine .more { display: none !important; }
+  .line:hover .more, .line .more:focus, .line.menu-open .more { opacity: 1; }
+  .line .more:focus { outline: none; border-color: var(--acc); }
+  #menu {
+    position: absolute; right: 14px; z-index: 3; min-width: 190px; max-width: calc(100% - 28px);
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px;
+    box-shadow: 0 6px 18px #0009; font-size: 12.5px;
+  }
+  #menu .who { color: var(--mut); font-size: 11.5px; padding: 3px 8px 5px; border-bottom: 1px solid var(--line); margin-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #menu .note { color: var(--mut); padding: 5px 8px; }
+  #menu .note a { color: var(--acc); }
+  #menu button.item {
+    display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px;
+    color: var(--ink); padding: 5px 8px; font: inherit; cursor: pointer;
+  }
+  #menu button.item:hover, #menu button.item:focus { background: var(--hover); outline: none; }
+  #menu button.item.armed { color: var(--err); font-weight: 700; }
+  #menu .reason { display: flex; gap: 4px; padding: 4px; }
+  #menu .reason input {
+    flex: 1; min-width: 0; background: var(--field); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 6px; padding: 4px 7px; font: inherit;
+  }
+  #menu .reason input:focus { outline: none; border-color: var(--acc); }
+  #menu .reason button.item { width: auto; flex: none; background: var(--chip); }
 </style>
 <link rel="stylesheet" id="theme" href="/theme/dock.css">
 </head>
@@ -97,6 +130,7 @@
   <div id="feed"><div id="empty">No messages yet. Add your stream links in the <a href="/" target="_blank" rel="noopener" style="color:var(--acc)">panel</a>.</div></div>
   <button id="jump" hidden>New messages ↓</button>
   <button id="clear" type="button" title="Clear both chats from the overlay and this dock" hidden>Clear chat</button>
+  <div id="menu" role="menu" hidden></div>
 </div>
 <form id="composer" autocomplete="off">
   <div id="picker">
@@ -113,6 +147,7 @@
   <div id="state"></div>
 </form>
 <script src="/dock-logic.js"></script>
+<script src="/actions-logic.js"></script>
 <script src="/event-lines.js"></script>
 <script src="/theme-link.js"></script>
 <script src="/theme-preview.js"></script>
@@ -180,10 +215,22 @@ function buildLine(m) {
   div.dataset.src = m.source || '';
   div.dataset.platform = m.platform || '';
   if (m.author && m.author.key) div.dataset.key = m.author.key;
+  div.dataset.kind = m.kind || 'chat';
   div.appendChild(el('span', 'time', fmtTime(m.ts || Date.now())));
   if (P_ICONS[m.platform]) div.appendChild(icon(P_ICONS[m.platform]));
   if (m.kind === 'system') { div.appendChild(el('span', 'text', m.system || '')); return div; }
   const a = m.author || { name: '?', roles: [] };
+  div.dataset.name = a.name || '';
+  div.dataset.roles = (a.roles || []).join(' ');
+  // not in the theme editor's preview, which adds its lines before the rest of the page has run
+  if (!PREVIEW && (div.dataset.kind === 'chat' || div.dataset.kind === 'super') && !(a.roles || []).includes('owner')) {
+    const more = el('button', 'more', '⋯');
+    more.type = 'button';
+    more.title = 'Channel actions';
+    more.setAttribute('aria-label', `Channel actions for ${a.name || 'this message'}`);
+    more.setAttribute('aria-haspopup', 'menu');
+    div._more = more;
+  }
   for (const role of a.roles || []) {
     if (role === 'member' && okUrl(a.badgeUrl)) {
       const img = el('img', 'badge'); img.src = a.badgeUrl; img.onerror = () => img.remove(); div.appendChild(img);
@@ -204,6 +251,7 @@ function buildLine(m) {
     }
   }
   if (okUrl(m.sticker)) { const img = el('img', 'sticker'); img.src = m.sticker; img.onerror = () => img.remove(); div.appendChild(img); }
+  if (div._more) { div.appendChild(div._more); delete div._more; markMine(div); }
   return div;
 }
 
@@ -227,14 +275,15 @@ function add(m, quiet) {
     toBottom();
   } else if (!quiet) jump.hidden = false;
 }
-function drop(line) { byId.delete(line.dataset.id); line.remove(); }
+function drop(line) { byId.delete(line.dataset.id); if (line === menuLine) closeMenu(); line.remove(); }
 function removeWhere(pred) { for (const n of [...feed.querySelectorAll('.line')]) if (pred(n)) drop(n); }
 
-feed.addEventListener('scroll', () => { if (atBottom()) jump.hidden = true; });
+feed.addEventListener('scroll', () => { if (atBottom()) jump.hidden = true; if (menuLine) place(menuLine); });
 jump.onclick = toBottom;
 feed.addEventListener('click', e => {
   const line = e.target.closest('.line');
   if (!line || !line.dataset.platform) return;
+  if (e.target.closest('.more')) { openMenu(line); return; }
   pick(line.dataset.platform, true);
   textEl.focus();
 });
@@ -399,6 +448,7 @@ async function refreshSession() {
   }
   clearBtn.hidden = !token;   // read-only from another machine, like sending
   renderPicker();
+  refreshActs();
 }
 
 function resultPart(p, r) {
@@ -488,6 +538,170 @@ clearBtn.onclick = async () => {
     say([{ cls: 'bad', text: 'Not cleared — no connection to the server.' }]);
   }
 };
+
+// ---------- channel actions (#109) ----------
+// A ⋯ on each chat message, for platforms whose actions are on in /setup.
+// It sends the message's ID only; the server knows whose it is and where.
+// Bans and YouTube actions take a second press. Nothing here is a security
+// boundary: the gate and the /setup switch are.
+const A = window.ActionsLogic;
+const feedwrap = document.getElementById('feedwrap');
+const menuEl = document.getElementById('menu');
+let acts = null;            // GET /api/act/state
+let menuLine = null;
+let armedItem = null;
+const holds = {};           // platform → no actions before (ms), after a rate limit
+
+async function refreshActs() {
+  if (!token || PREVIEW) { acts = null; renderActs(); return; }
+  try {
+    const r = await fetch('/api/act/state', { cache: 'no-store', headers: { 'x-dock-token': token } });
+    acts = r.ok ? await r.json() : null;
+  } catch (e) { acts = null; }
+  renderActs();
+}
+// markMine hides the ⋯ on the dock's own messages: nothing to do to yourself.
+function markMine(line) {
+  const me = platforms && platforms[line.dataset.platform] && platforms[line.dataset.platform].as;
+  line.classList.toggle('mine', !!me && me.toLowerCase() === (line.dataset.name || '').toLowerCase());
+}
+function renderActs() {
+  for (const line of feed.querySelectorAll('.line .more')) markMine(line.parentNode);
+  for (const p of L.NAMES) {
+    const st = acts && acts[p];
+    document.body.classList.toggle('acts-' + p, !!(st && st.enabled && st.actions && st.actions.length));
+  }
+  if (menuLine && !document.body.classList.contains('acts-' + menuLine.dataset.platform)) closeMenu();
+}
+
+function lineInfo(line) {
+  const d = line.dataset;
+  return { id: d.id, platform: d.platform, kind: d.kind, name: d.name, roles: d.roles ? d.roles.split(' ') : [] };
+}
+function setupLink() { const a = el('a', '', 'Open setup'); a.href = '/setup'; a.target = '_blank'; a.rel = 'noopener'; return a; }
+
+function openMenu(line) {
+  if (menuLine === line) { closeMenu(); return; }
+  closeMenu();
+  const info = lineInfo(line);
+  const menu = A.menuFor(info, acts, platforms);
+  if (!menu) return;
+  menuLine = line;
+  line.classList.add('menu-open');
+  menuEl.appendChild(el('div', 'who', `${A.LABEL[info.platform]} · ${info.name}`));
+  if (menu.note) {
+    const n = el('div', 'note', menu.note + ' ');
+    if (menu.setup) n.appendChild(setupLink());
+    menuEl.appendChild(n);
+  }
+  for (const item of menu.items) {
+    const b = el('button', 'item', item.label);
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    b.onclick = () => choose(info, item, b);
+    menuEl.appendChild(b);
+  }
+  menuEl.hidden = false;
+  place(line);
+  const first = menuEl.querySelector('button, a');
+  if (first) first.focus();
+}
+// place keeps the menu beside its line: below it, or above when that's off the bottom.
+function place(line) {
+  const wrap = feedwrap.getBoundingClientRect();
+  const r = line.getBoundingClientRect();
+  const h = menuEl.offsetHeight;
+  let top = r.bottom - wrap.top;
+  if (top + h > wrap.height) top = r.top - wrap.top - h;
+  menuEl.style.top = Math.max(0, Math.min(top, wrap.height - h)) + 'px';
+}
+function closeMenu() {
+  menuEl.hidden = true;
+  menuEl.textContent = '';
+  armedItem = null;
+  if (menuLine) menuLine.classList.remove('menu-open');
+  menuLine = null;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuLine) { const more = menuLine.querySelector('.more'); closeMenu(); if (more) more.focus(); } });
+document.addEventListener('mousedown', e => { if (menuLine && !menuEl.contains(e.target) && !e.target.closest('.more')) closeMenu(); });
+
+function held(p) {
+  const left = Math.ceil(((holds[p] || 0) - Date.now()) / 1000);
+  if (left <= 0) return false;
+  say([{ cls: 'bad', text: `${A.LABEL[p]}: rate limited — try again in ${left}s` }]);
+  return true;
+}
+function arm(b, text) {
+  if (armedItem && armedItem !== b) { armedItem.textContent = armedItem.dataset.label; armedItem.classList.remove('armed'); }
+  armedItem = b;
+  b.dataset.label = b.textContent;
+  b.textContent = text;
+  b.classList.add('armed');
+}
+function choose(info, item, b) {
+  if (held(info.platform)) return;
+  if (item.reason) { askReason(info, item); return; }
+  if (item.confirm && armedItem !== b) { arm(b, A.confirmText(info.platform, item, info.name)); return; }
+  run(info, item, '');
+}
+// askReason swaps the menu's items for a reason field and one button.
+function askReason(info, item) {
+  for (const n of [...menuEl.querySelectorAll('button.item, .note')]) n.remove();
+  armedItem = null;
+  const row = el('div', 'reason');
+  const input = el('input');
+  input.maxLength = 500;
+  input.placeholder = item.reason === 'required' ? 'Reason (shown to them)' : 'Reason (optional)';
+  const go = el('button', 'item', item.label.replace(/…$/, ''));
+  go.type = 'button';
+  go.onclick = () => {
+    if (held(info.platform)) return;
+    if (item.confirm && armedItem !== go) { arm(go, A.confirmText(info.platform, item, info.name)); return; }
+    run(info, item, input.value);
+  };
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go.click(); } });
+  row.append(input, go);
+  menuEl.appendChild(row);
+  place(menuLine);
+  input.focus();
+}
+
+async function run(info, item, reason) {
+  const req = A.request(info.platform, item, info.id, reason);
+  if (req.error) { say([{ cls: 'bad', text: req.error }]); return; }
+  closeMenu();
+  say([{ text: `${A.LABEL[info.platform]}: …` }]);
+  const out = await actPost(req);
+  const line = A.resultLine(info.platform, item, info.name, out.status, out.j);
+  const until = A.holdUntil(out.j, Date.now());
+  if (until) holds[info.platform] = until;
+  say([line]);
+  if (line.undo) {
+    const u = el('button', 'undo', 'Undo');
+    u.type = 'button';
+    u.onclick = () => { if (!held(info.platform)) run(info, { name: line.undo }, ''); };
+    stateEl.lastChild.appendChild(u);
+  }
+  if (line.refresh) refreshActs();
+}
+async function actPost(req) {
+  const go = () => fetch(req.path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-dock-token': token || '' },
+    body: JSON.stringify(req.body),
+  });
+  try {
+    let r = await go();
+    let j = await r.json().catch(() => ({}));
+    if (r.status === 403 && (j.code === 'no_token' || j.code === 'bad_token')) {   // server restarted: new token, one more go
+      await refreshSession();
+      if (token) { r = await go(); j = await r.json().catch(() => ({})); }
+    }
+    return { status: r.status, j };
+  } catch (e) {
+    return { status: 0, j: { error: 'no connection to the server' } };
+  }
+}
 
 textEl.addEventListener('input', renderPicker);
 refreshSession();

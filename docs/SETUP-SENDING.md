@@ -238,6 +238,55 @@ before sending — so an over-long YouTube reply costs no quota, and a *Both* th
 but not YouTube goes to neither rather than to Twitch alone. The 200 is from YouTube's Help
 pages; the API reference itself gives no number.
 
+## Channel actions
+
+Moderate from the dock without opening Twitch in a browser: delete a message, time someone
+out, warn them, shout them out, or ban them. Twitch only for now. YouTube follows once its
+message IDs are checked against the Data API.
+
+### Turning them on
+
+They're **off by default**, and off means nothing changes: no extra permissions, no menu.
+
+1. Open `/setup` → **Twitch** → **Turn on channel actions**.
+2. Click **Grant channel action permissions**. That's one more sign-in that adds seven scopes —
+   bans, chat messages, warnings, chat settings, shoutouts, announcements and raids — all at
+   once, so you don't sign in again per feature.
+
+Turning them off later revokes nothing; **Sign out** does. Actions act as the signed-in
+account, so they work in your own channel and in any channel where that account is a
+moderator. Anywhere else, Twitch says no and the dock tells you.
+
+### Using them
+
+Hover a chat message in the dock (or Tab to it) and click **⋯**:
+
+- **Delete message**, **Timeout 1 min / 10 min / 1 hour**, **Shout out** — one click.
+- **Warn…** asks for a reason; Twitch shows it to them.
+- **Ban…** takes an optional reason and a second press, so a misclick doesn't ban anyone.
+
+After a timeout or ban, the line under the reply box has **Undo**, which unbans. The
+message's lines leave the dock and the overlay the same way any other mod's action removes
+them — through Twitch's own notice — so there's one path, not two.
+
+There's no menu on the channel owner's messages or on your own.
+
+### What it can't do yet
+
+Chat modes, clear chat, raids, shoutouts by name and announcements are built on the server
+but don't have dock controls yet. They're next.
+
+### When an action fails
+
+The dock shows why: not a moderator there, already banned, the message is gone, or more
+permissions needed (sign in again on `/setup`). A Twitch rate limit holds actions *and*
+replies until Twitch says, same as sending. A shoutout's own limit — one every two minutes,
+one per channel an hour — refuses just that shoutout.
+
+The switch is the control that matters here. The menu is a convenience on top of the same
+local-only gate as sending: anything that can send from this machine can act once actions
+are on.
+
 ## Stream info
 
 The panel at **http://127.0.0.1:3131/info** sets the stream's title, category and tags on

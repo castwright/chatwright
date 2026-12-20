@@ -21,10 +21,10 @@ package twitchsend
 
 import "github.com/castwright/duplexchat/internal/server"
 
-// actionsReady says /setup may show the channel actions switch. It stays
-// false until the dock has its actions menu (plan todo 6), so a release in
-// between doesn't offer a switch that does nothing visible.
-var actionsReady = false
+// actionsReady says /setup may show the channel actions switch. It was
+// false until the dock had its message menu, so no release offered a switch
+// that did nothing visible.
+var actionsReady = true
 
 // ActionScopes is what channel actions need, in the order /setup lists them.
 var ActionScopes = []string{
