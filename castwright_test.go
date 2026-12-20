@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -109,15 +110,22 @@ func TestCastwrightManagedFromTheBinary(t *testing.T) {
 
 	// Actions (#113) reach the dock's own handlers: the target as the dock
 	// shows it, a send refused the way the dock refuses it, a clear.
+	// NextCall drops calls of other methods, so read every call here and keep
+	// the chat.publish ones: the clear's frame can arrive before its answer
+	// (#192).
+	var stream []string
 	call := func(id, action string, params any) string {
 		t.Helper()
 		conn.Event("plugin.action", map[string]any{"call_id": id, "action": action, "params": params, "timeout_ms": 5000})
 		for {
-			c, ok := engine.NextCall("plugin.action.result", 5*time.Second)
+			c, ok := engine.NextCall("", 5*time.Second)
 			if !ok {
 				t.Fatalf("no answer to %s", action)
 			}
-			if strings.Contains(string(c.Params), `"call_id":"`+id+`"`) {
+			switch {
+			case c.Method == "chat.publish":
+				stream = append(stream, string(c.Params))
+			case c.Method == "plugin.action.result" && strings.Contains(string(c.Params), `"call_id":"`+id+`"`):
 				return string(c.Params)
 			}
 		}
@@ -131,8 +139,16 @@ func TestCastwrightManagedFromTheBinary(t *testing.T) {
 	if got := call("c-3", "chat.clear", map[string]any{}); got != `{"call_id":"c-3","result":{"cleared":"both"}}` {
 		t.Errorf("chat.clear: %s", got)
 	}
-	if c, ok := engine.NextCall("chat.publish", 2*time.Second); !ok || string(c.Params) != `{"event":"chat.clear","data":{}}` {
-		t.Errorf("the clear didn't reach the chat stream: %s", c.Params)
+	// A test-button message can still be queued ahead of the clear: skip
+	// other frames, and give a slow runner a generous deadline.
+	const clearFrame = `{"event":"chat.clear","data":{}}`
+	for deadline := time.Now().Add(10 * time.Second); !slices.Contains(stream, clearFrame); {
+		c, ok := engine.NextCall("chat.publish", time.Until(deadline))
+		if !ok {
+			t.Errorf("the clear didn't reach the chat stream; saw instead:\n%s", strings.Join(stream, "\n"))
+			break
+		}
+		stream = append(stream, string(c.Params))
 	}
 
 	exited := make(chan error, 1)
