@@ -9,8 +9,8 @@ import (
 )
 
 // Channel actions from the binary (#109): off by default, switched on per
-// platform through /api/act/settings and saved to config.json, and with no
-// platform behind them yet an action answers "unsupported".
+// platform through /api/act/settings and saved to config.json; signed out,
+// Twitch answers that, with nothing sent.
 func TestChannelActionsFromTheBinary(t *testing.T) {
 	a := start(t, map[string]any{"port": freePort(t), "sources": []any{}})
 	h := map[string]string{"origin": fmt.Sprintf("http://127.0.0.1:%d", a.port), "x-dock-token": a.token(t)}
@@ -23,7 +23,7 @@ func TestChannelActionsFromTheBinary(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(a.dir, "config.json")); !strings.Contains(string(b), "\"actions\": {\n    \"twitch\": true\n  }") {
 		t.Errorf("config.json:\n%s", b)
 	}
-	if code, body := a.do(t, "POST", "/api/act/twitch/raid", h, `{"to":"friend"}`); code != 200 || !strings.Contains(body, `"code":"unsupported"`) {
+	if code, body := a.do(t, "POST", "/api/act/twitch/raid", h, `{"to":"friend"}`); code != 200 || !strings.Contains(body, `"code":"not_signed_in"`) {
 		t.Errorf("on: %d %s", code, body)
 	}
 	if code, body := a.do(t, "POST", "/api/act/twitch/delete", h, `{"message":"tw:nope"}`); code != 404 || !strings.Contains(body, `"code":"unknown_message"`) {

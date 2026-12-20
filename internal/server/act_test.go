@@ -430,3 +430,17 @@ func TestActStateListsOnlyBuiltActions(t *testing.T) {
 		t.Fatalf("actions %v", got)
 	}
 }
+
+// A raid counting down is in the state for the dock's Cancel button; with
+// none, there's no raid key at all.
+func TestActStateShowsAPendingRaid(t *testing.T) {
+	r := newActRig("twitch")
+	r.mods["twitch"].status = ActionStatus{SignedIn: true, Raid: &Raid{To: "friend", StartedAt: "2026-12-20T10:00:00Z"}}
+	_, out := r.do(http.MethodGet, "/api/act/state", map[string]string{"X-Dock-Token": "tok-123"}, "")
+	if got := out["twitch"].(map[string]any)["raid"]; !reflect.DeepEqual(got, map[string]any{"to": "friend", "startedAt": "2026-12-20T10:00:00Z"}) {
+		t.Errorf("raid %v", got)
+	}
+	if _, ok := out["youtube"].(map[string]any)["raid"]; ok {
+		t.Error("youtube has a raid key")
+	}
+}

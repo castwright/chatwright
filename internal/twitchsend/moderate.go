@@ -1,17 +1,23 @@
 package twitchsend
 
-// Twitch moderation for channel actions (#109), through Helix. Twitch no
-// longer takes typed chat commands like /ban; these are the endpoints:
+// Twitch channel actions (#109), through Helix. Twitch no longer takes
+// typed chat commands like /ban; these are the endpoints:
 //
 //	ban, timeout   POST   /helix/moderation/bans      moderator:manage:banned_users
 //	unban          DELETE /helix/moderation/bans      moderator:manage:banned_users
 //	delete, clear  DELETE /helix/moderation/chat      moderator:manage:chat_messages
 //	warn           POST   /helix/moderation/warnings  moderator:manage:warnings
 //	modes          PATCH  /helix/chat/settings        moderator:manage:chat_settings
+//	shoutout       POST   /helix/chat/shoutouts       moderator:manage:shoutouts
+//	announce       POST   /helix/chat/announcements   moderator:manage:announcements
+//	raid           POST   /helix/raids                channel:manage:raids
+//	raid-cancel    DELETE /helix/raids                channel:manage:raids
 //	  https://dev.twitch.tv/docs/api/reference/
 //
 // moderator_id is always the signed-in user: the owner acting on their own
-// channel, or a moderator acting on one they moderate. A removed message
+// channel, or a moderator acting on one they moderate. A raid is the one
+// exception: only a broadcaster can raid, so it always leaves the signed-in
+// user's own channel, whichever source the dock asked from. A removed message
 // isn't taken off the overlay here: Twitch's own CLEARMSG / CLEARCHAT does
 // that, as for any other mod's action, so there's one path.
 
@@ -21,23 +27,39 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/castwright/duplexchat/internal/jsjson"
 	"github.com/castwright/duplexchat/internal/oauth"
 	"github.com/castwright/duplexchat/internal/server"
 )
 
-// moderation is what Act does so far; raids, shoutouts and announcements
-// come next (plan todo 5).
-var moderation = map[string]bool{
-	"ban": true, "timeout": true, "unban": true, "delete": true, "warn": true, "clear-chat": true, "modes": true,
+// actionList is every Twitch action, in the order the dock lists them.
+var actionList = []string{"delete", "timeout", "ban", "unban", "warn", "shoutout", "clear-chat", "modes", "raid", "raid-cancel", "announce"}
+
+// twitchActions is what Act does.
+var twitchActions = func() map[string]bool {
+	m := map[string]bool{}
+	for _, a := range actionList {
+		m[a] = true
+	}
+	return m
+}()
+
+// raidCountdown is how long Twitch holds a raid before it goes out on its
+// own (the broadcaster can send it sooner from Twitch).
+const raidCountdown = 90 * time.Second
+
+type pendingRaid struct {
+	raid      server.Raid
+	expiresAt float64 // ms
 }
 
 // Act runs one channel action, already checked by server.Act. Whatever goes
 // wrong at Twitch is an answer, not an error; an error is only something
 // that couldn't be asked.
 func (s *Sender) Act(ctx context.Context, a server.Action) (server.SendResult, error) {
-	if !moderation[a.Name] {
+	if !twitchActions[a.Name] {
 		return failure("unsupported", "That Twitch action isn't in this build yet."), nil
 	}
 	me, ok := s.signedInUser()
@@ -77,6 +99,12 @@ func (s *Sender) notSignedIn() server.SendResult {
 }
 
 func (s *Sender) act(ctx context.Context, me string, a server.Action) (server.SendResult, error) {
+	switch a.Name {
+	case "raid":
+		return s.startRaid(ctx, me, a)
+	case "raid-cancel":
+		return s.cancelRaid(ctx, me, a)
+	}
 	sub := a.Subject
 	room := sub.RoomID
 	if room == "" {
@@ -134,11 +162,92 @@ func (s *Sender) act(ctx context.Context, me string, a server.Action) (server.Se
 		r, err = s.helix(ctx, http.MethodPost, "/helix/moderation/warnings"+q, jsjson.NewObject().Set("data", data))
 	case "modes":
 		r, err = s.helix(ctx, http.MethodPatch, "/helix/chat/settings"+q, modesBody(a.Modes))
+	case "shoutout":
+		to := sub.UserID
+		if to == "" {
+			id, res, uerr := s.userID(ctx, a.To)
+			if res != nil || uerr != nil {
+				return deref(res), uerr
+			}
+			to = id
+		}
+		r, err = s.helix(ctx, http.MethodPost, "/helix/chat/shoutouts?from_broadcaster_id="+oauth.EncodeURIComponent(room)+
+			"&to_broadcaster_id="+oauth.EncodeURIComponent(to)+"&moderator_id="+oauth.EncodeURIComponent(me), nil)
+	case "announce":
+		body := jsjson.NewObject().Set("message", a.Text)
+		if a.Color != "" {
+			body.Set("color", a.Color)
+		}
+		r, err = s.helix(ctx, http.MethodPost, "/helix/chat/announcements"+q, body)
 	}
 	if err != nil {
 		return server.SendResult{}, err
 	}
 	return s.modAnswer(r, ok, a, sub)
+}
+
+// startRaid raids a.To from the signed-in user's own channel.
+func (s *Sender) startRaid(ctx context.Context, me string, a server.Action) (server.SendResult, error) {
+	to, res, err := s.userID(ctx, a.To)
+	if res != nil || err != nil {
+		return deref(res), err
+	}
+	r, err := s.helix(ctx, http.MethodPost, "/helix/raids?from_broadcaster_id="+oauth.EncodeURIComponent(me)+
+		"&to_broadcaster_id="+oauth.EncodeURIComponent(to), nil)
+	if err != nil {
+		return server.SendResult{}, err
+	}
+	switch r.Status {
+	case http.StatusOK:
+		started := jsjson.ToString(get(first(r.JSON), "created_at"))
+		at := s.now()
+		if t, perr := time.Parse(time.RFC3339, started); perr == nil {
+			at = float64(t.UnixMilli())
+		} else {
+			started = s.o.Now().UTC().Format(time.RFC3339)
+		}
+		s.mu.Lock()
+		s.raid = &pendingRaid{server.Raid{To: a.To, StartedAt: started}, at + float64(raidCountdown.Milliseconds())}
+		s.mu.Unlock()
+		return server.SendResult{OK: true}, nil
+	case http.StatusConflict:
+		return failure("already", "A raid is already counting down — cancel it first."), nil
+	case http.StatusNotFound:
+		return failure("not_found", fmt.Sprintf("Twitch has no channel called %s.", a.To)), nil
+	}
+	return s.modAnswer(r, http.StatusOK, a, server.Subject{Channel: "your channel"})
+}
+
+// cancelRaid cancels the signed-in user's pending raid.
+func (s *Sender) cancelRaid(ctx context.Context, me string, a server.Action) (server.SendResult, error) {
+	r, err := s.helix(ctx, http.MethodDelete, "/helix/raids?broadcaster_id="+oauth.EncodeURIComponent(me), nil)
+	if err != nil {
+		return server.SendResult{}, err
+	}
+	if r.Status == http.StatusNoContent || r.Status == http.StatusOK || r.Status == http.StatusNotFound {
+		s.mu.Lock()
+		s.raid = nil
+		s.mu.Unlock()
+	}
+	if r.Status == http.StatusNotFound {
+		return failure("not_found", "No raid is counting down."), nil
+	}
+	return s.modAnswer(r, http.StatusNoContent, a, server.Subject{Channel: "your channel"})
+}
+
+// pendingRaid is the raid counting down, if any.
+func (s *Sender) pendingRaid() *server.Raid {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.raid == nil {
+		return nil
+	}
+	if s.now() >= s.raid.expiresAt {
+		s.raid = nil
+		return nil
+	}
+	r := s.raid.raid
+	return &r
 }
 
 // modesBody is Update Chat Settings' body: only what's changing.
@@ -168,11 +277,18 @@ func modesBody(m server.Modes) *jsjson.Object {
 	return o
 }
 
+// cooldowns is what to say when Twitch refuses an action for its own
+// limit without saying why.
+var cooldowns = map[string]string{
+	"shoutout": "Twitch allows one shoutout every 2 minutes, and one per channel an hour.",
+	"raid":     "Too many raids too quickly — wait a few minutes.",
+}
+
 const needsActionPermission = "Twitch needs more permissions for this — sign in again on /setup."
 
 // modAnswer turns Twitch's answer into a result.
 func (s *Sender) modAnswer(r oauth.Response, okStatus int, a server.Action, sub server.Subject) (server.SendResult, error) {
-	if r.Status == okStatus || (okStatus == http.StatusOK && r.Status == http.StatusNoContent) {
+	if r.Status >= 200 && r.Status < 300 {
 		return server.SendResult{OK: true}, nil
 	}
 	msg := str(r.JSON, "message", "")
@@ -183,6 +299,12 @@ func (s *Sender) modAnswer(r oauth.Response, okStatus int, a server.Action, sub 
 	}
 	switch r.Status {
 	case http.StatusTooManyRequests:
+		// Shoutouts and raids have their own limits on top of the shared
+		// bucket. With requests left in the bucket, it's one of those: hold
+		// off that action, not every Twitch call.
+		if left := r.Header.Get("Ratelimit-Remaining"); left != "" && jsjson.ToNumber(left, true) > 0 {
+			return failure("cooldown", orDefault(msg, orDefault(cooldowns[a.Name], "Twitch says to wait before doing that again."))), nil
+		}
 		return s.rateLimited(r), nil
 	case http.StatusUnauthorized:
 		// a live token without the scope is also a 401: not a dead sign-in

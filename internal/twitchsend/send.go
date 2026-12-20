@@ -104,6 +104,7 @@ type Sender struct {
 	pendingError   string
 	blockedUntil   float64 // rate limit: no sends before this time (ms)
 	broadcasterIDs map[string]string
+	raid           *pendingRaid // a raid this sign-in started, counting down
 }
 
 type pending struct {
@@ -570,6 +571,7 @@ func (s *Sender) signOut(ctx context.Context) (*server.SetupResult, error) {
 	s.session.SetProblem("")
 	s.pendingError = ""
 	s.broadcasterIDs = map[string]string{}
+	s.raid = nil
 	s.mu.Unlock()
 	s.authChanged()
 	// Best effort: the local copy is gone either way.

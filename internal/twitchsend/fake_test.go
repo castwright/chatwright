@@ -84,6 +84,10 @@ var modScope = map[string]string{
 	"DELETE /helix/moderation/chat":   "moderator:manage:chat_messages",
 	"POST /helix/moderation/warnings": "moderator:manage:warnings",
 	"PATCH /helix/chat/settings":      "moderator:manage:chat_settings",
+	"POST /helix/chat/shoutouts":      "moderator:manage:shoutouts",
+	"POST /helix/chat/announcements":  "moderator:manage:announcements",
+	"POST /helix/raids":               "channel:manage:raids",
+	"DELETE /helix/raids":             "channel:manage:raids",
 }
 
 func newFake(t *testing.T, pendingPolls int) *fakeTwitch {
@@ -240,7 +244,8 @@ func (f *fakeTwitch) serve(w http.ResponseWriter, r *http.Request) {
 			}, "pagination": map[string]any{}}, nil}
 		}
 	case "POST /helix/moderation/bans", "DELETE /helix/moderation/bans", "DELETE /helix/moderation/chat",
-		"POST /helix/moderation/warnings", "PATCH /helix/chat/settings":
+		"POST /helix/moderation/warnings", "PATCH /helix/chat/settings", "POST /helix/chat/shoutouts",
+		"POST /helix/chat/announcements", "POST /helix/raids", "DELETE /helix/raids":
 		switch {
 		case !f.authed(c):
 			rep = invalid
@@ -248,8 +253,10 @@ func (f *fakeTwitch) serve(w http.ResponseWriter, r *http.Request) {
 			rep = reply{401, map[string]any{"status": 401, "message": "Missing scope: " + modScope[c.key]}, nil}
 		case f.mod != nil:
 			rep = f.mod(c)
-		case c.method == "DELETE":
+		case c.method == "DELETE", c.key == "POST /helix/chat/shoutouts", c.key == "POST /helix/chat/announcements":
 			rep = reply{204, nil, nil}
+		case c.key == "POST /helix/raids":
+			rep = reply{200, map[string]any{"data": []any{map[string]any{"created_at": time.Now().UTC().Format(time.RFC3339), "is_mature": false}}}, nil}
 		default:
 			rep = reply{200, map[string]any{"data": []any{map[string]any{}}}, nil}
 		}

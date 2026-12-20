@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/castwright/duplexchat/internal/server"
 )
@@ -175,8 +176,7 @@ func TestModerationRateLimitIsShared(t *testing.T) {
 	}
 }
 
-// Signed out, or an action this build doesn't do yet: an answer, nothing
-// sent.
+// Signed out, or an action Twitch doesn't have: an answer, nothing sent.
 func TestModerationSignedOutAndUnsupported(t *testing.T) {
 	f := newFake(t, 0)
 	s := makeSender(t, f).sender
@@ -186,15 +186,147 @@ func TestModerationSignedOutAndUnsupported(t *testing.T) {
 	}
 	signInForActions(t, s)
 	n := f.callCount()
-	for _, name := range []string{"raid", "raid-cancel", "shoutout", "announce"} {
-		if res, _ := s.Act(context.Background(), server.Action{Name: name, To: "friend"}); res.Code != "unsupported" {
-			t.Errorf("%s: %+v", name, res)
-		}
+	if res, _ := s.Act(context.Background(), server.Action{Name: "nuke", To: "friend"}); res.Code != "unsupported" {
+		t.Errorf("nuke: %+v", res)
 	}
 	if f.callCount() != n {
 		t.Error("an unsupported action called Twitch")
 	}
-	if got := s.ActionStatus().Actions; !reflect.DeepEqual(got, []string{"delete", "timeout", "ban", "unban", "warn", "clear-chat", "modes"}) {
+	if got := s.ActionStatus().Actions; !reflect.DeepEqual(got, []string{"delete", "timeout", "ban", "unban", "warn", "shoutout", "clear-chat", "modes", "raid", "raid-cancel", "announce"}) {
 		t.Errorf("actions %v", got)
+	}
+}
+
+// friendIs answers login lookups: "friend" is 777, any other login 9001.
+func friendIs(c call) reply {
+	id := "9001"
+	if c.query.Get("login") == "friend" {
+		id = "777"
+	}
+	return reply{200, map[string]any{"data": []any{map[string]any{"id": id, "login": c.query.Get("login")}}}, nil}
+}
+
+// Shoutouts and announcements go out from the source's room as the
+// signed-in moderator; a raid always leaves the signed-in user's own channel.
+func TestChannelActionRequests(t *testing.T) {
+	f, s := modRig(t)
+	f.state(func() { f.users = friendIs })
+	bySource := server.Subject{Source: "tw1", Channel: "examplechannel"}
+	for _, c := range []struct {
+		a              server.Action
+		key, query, js string
+	}{
+		{server.Action{Name: "shoutout", Subject: bySource, To: "friend"}, "POST /helix/chat/shoutouts",
+			"from_broadcaster_id=9001&to_broadcaster_id=777&moderator_id=1001", `{}`},
+		{server.Action{Name: "shoutout", Subject: byMessage, To: "viewer"}, "POST /helix/chat/shoutouts",
+			"from_broadcaster_id=100&to_broadcaster_id=42&moderator_id=1001", `{}`},
+		{server.Action{Name: "announce", Subject: byMessage, Text: "Raffle at 9"}, "POST /helix/chat/announcements",
+			"broadcaster_id=100&moderator_id=1001", `{"message":"Raffle at 9"}`},
+		{server.Action{Name: "announce", Subject: bySource, Text: "hi", Color: "purple"}, "POST /helix/chat/announcements",
+			"broadcaster_id=9001&moderator_id=1001", `{"color":"purple","message":"hi"}`},
+		{server.Action{Name: "raid", Subject: bySource, To: "friend"}, "POST /helix/raids",
+			"from_broadcaster_id=1001&to_broadcaster_id=777", `{}`},
+		{server.Action{Name: "raid-cancel"}, "DELETE /helix/raids", "broadcaster_id=1001", `{}`},
+	} {
+		res, err := s.Act(context.Background(), c.a)
+		if err != nil || !res.OK {
+			t.Errorf("%s: %+v %v", c.a.Name, res, err)
+			continue
+		}
+		got := f.lastMod(t)
+		if got.key != c.key || got.rawQuery != c.query || bodyJSON(got) != c.js {
+			t.Errorf("%s: %s ?%s %s\n want %s ?%s %s", c.a.Name, got.key, got.rawQuery, bodyJSON(got), c.key, c.query, c.js)
+		}
+	}
+}
+
+// A raid shows in the state while Twitch counts it down, and goes once it's
+// cancelled, once the countdown would have run out, or on signing out.
+func TestRaidCountdown(t *testing.T) {
+	f := newFake(t, 0)
+	r := makeSender(t, f)
+	s := r.sender
+	signInForActions(t, s)
+	raid := func() {
+		t.Helper()
+		if res, err := s.Act(context.Background(), server.Action{Name: "raid", To: "friend"}); err != nil || !res.OK {
+			t.Fatalf("raid: %+v %v", res, err)
+		}
+	}
+	raid()
+	got := s.ActionStatus().Raid
+	if got == nil || got.To != "friend" || got.StartedAt == "" {
+		t.Fatalf("pending raid %+v", got)
+	}
+	if res, _ := s.Act(context.Background(), server.Action{Name: "raid-cancel"}); !res.OK {
+		t.Fatalf("cancel: %+v", res)
+	}
+	if got := s.ActionStatus().Raid; got != nil {
+		t.Errorf("cancelled raid still shown: %+v", got)
+	}
+	raid()
+	r.clock.add(raidCountdown + time.Second)
+	if got := s.ActionStatus().Raid; got != nil {
+		t.Errorf("raid shown after the countdown: %+v", got)
+	}
+	raid()
+	if _, err := s.signOut(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.ActionStatus().Raid; got != nil {
+		t.Errorf("raid shown after signing out: %+v", got)
+	}
+}
+
+// Twitch's refusals of raids, shoutouts and announcements.
+func TestChannelActionAnswers(t *testing.T) {
+	f, s := modRig(t)
+	for _, c := range []struct {
+		name   string
+		a      server.Action
+		rep    reply
+		code   string
+		reason string
+	}{
+		{"raid pending", server.Action{Name: "raid", To: "friend"}, reply{409, map[string]any{"message": "The broadcaster is already in the process of raiding another channel."}, nil},
+			"already", "A raid is already counting down — cancel it first."},
+		{"raid nowhere", server.Action{Name: "raid", To: "friend"}, reply{404, map[string]any{"message": "The targeted channel was not found."}, nil},
+			"not_found", "Twitch has no channel called friend."},
+		{"raid refused", server.Action{Name: "raid", To: "friend"}, reply{400, map[string]any{"message": "The targeted channel doesn't allow raids."}, nil},
+			"failed", "The targeted channel doesn't allow raids."},
+		{"nothing to cancel", server.Action{Name: "raid-cancel"}, reply{404, map[string]any{"message": "no pending raid"}, nil},
+			"not_found", "No raid is counting down."},
+		{"shoutout offline", server.Action{Name: "shoutout", Subject: byMessage, To: "viewer"}, reply{400, map[string]any{"message": "The broadcaster is not streaming live."}, nil},
+			"failed", "The broadcaster is not streaming live."},
+		{"announce not a mod", server.Action{Name: "announce", Subject: byMessage, Text: "hi"}, reply{403, map[string]any{"message": "nope"}, nil},
+			"not_moderator", "You're not a moderator in examplechannel."},
+		{"shoutout cooldown, quiet", server.Action{Name: "shoutout", Subject: byMessage, To: "viewer"}, reply{429, nil, map[string]string{"Ratelimit-Remaining": "799"}},
+			"cooldown", "Twitch allows one shoutout every 2 minutes, and one per channel an hour."},
+	} {
+		f.state(func() { f.mod = func(call) reply { return c.rep } })
+		res, err := s.Act(context.Background(), c.a)
+		if err != nil || res.OK || res.Code != c.code || res.Reason != c.reason {
+			t.Errorf("%s: %+v %v", c.name, res, err)
+		}
+	}
+}
+
+// A shoutout's own cooldown holds off that shoutout, not every Twitch call.
+func TestShoutoutCooldownIsNotTheSharedLimit(t *testing.T) {
+	f, s := modRig(t)
+	f.state(func() {
+		f.mod = func(c call) reply {
+			if c.key == "POST /helix/chat/shoutouts" {
+				return reply{429, map[string]any{"message": "The broadcaster may not give the same broadcaster a Shoutout within 60 minutes."}, map[string]string{"Ratelimit-Remaining": "799"}}
+			}
+			return reply{204, nil, nil}
+		}
+	})
+	res, _ := s.Act(context.Background(), server.Action{Name: "shoutout", Subject: byMessage, To: "viewer"})
+	if res.Code != "cooldown" || res.Reason != "The broadcaster may not give the same broadcaster a Shoutout within 60 minutes." || res.RetryAfter != 0 {
+		t.Fatalf("cooldown: %+v", res)
+	}
+	if res, _ := s.Act(context.Background(), server.Action{Name: "delete", Subject: byMessage}); !res.OK {
+		t.Errorf("a delete after a shoutout cooldown: %+v", res)
 	}
 }
