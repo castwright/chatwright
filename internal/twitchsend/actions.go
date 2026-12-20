@@ -83,6 +83,11 @@ func (s *Sender) askActionScopes(asked bool) bool {
 // /api/act/state.
 func (s *Sender) ActionStatus() server.ActionStatus {
 	st := server.ActionStatus{SignedIn: s.Status().SignedIn, Missing: s.MissingActionScopes()}
+	for _, a := range []string{"delete", "timeout", "ban", "unban", "warn", "clear-chat", "modes"} {
+		if moderation[a] {
+			st.Actions = append(st.Actions, a)
+		}
+	}
 	if st.Missing == nil {
 		st.Missing = []string{}
 	}

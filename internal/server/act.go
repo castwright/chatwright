@@ -73,6 +73,7 @@ type Action struct {
 type ActionStatus struct {
 	SignedIn bool
 	Missing  []string // permissions the sign-in lacks
+	Actions  []string // what the platform can do so far; nil: every action
 }
 
 // ActionStater says what a platform's sign-in means for channel actions. A
@@ -471,11 +472,26 @@ func (s *Server) ActState() ActsState {
 			}
 		}
 		if s.opts.Moderators[p] != nil {
-			pa.Actions = append(pa.Actions, actionOrder[p]...)
+			built := map[string]bool{}
+			for _, a := range st(stater).Actions {
+				built[a] = true
+			}
+			for _, a := range actionOrder[p] {
+				if len(built) == 0 || built[a] {
+					pa.Actions = append(pa.Actions, a)
+				}
+			}
 		}
 		return pa
 	}
 	return ActsState{Twitch: one("twitch"), YouTube: one("youtube")}
+}
+
+func st(s ActionStater) ActionStatus {
+	if s == nil {
+		return ActionStatus{}
+	}
+	return s.ActionStatus()
 }
 
 // actionOrder is actionNames in the order the dock lists them.

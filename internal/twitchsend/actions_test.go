@@ -47,7 +47,7 @@ func TestActionScopesAskedForOnlyWhenWantedAndKept(t *testing.T) {
 	if !reflect.DeepEqual(st["heldActionScopes"], toAnyList(ActionScopes)) || len(st["missingActionScopes"].([]any)) != 0 {
 		t.Fatalf("state %v", st)
 	}
-	if st := s.ActionStatus(); !reflect.DeepEqual(st, server.ActionStatus{SignedIn: true, Missing: []string{}}) {
+	if st := s.ActionStatus(); !st.SignedIn || len(st.Missing) != 0 {
 		t.Fatalf("status %+v", st)
 	}
 	// a plain sign-in again, and the info panel's: still asked for
