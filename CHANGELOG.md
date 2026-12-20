@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.16.0](https://github.com/castwright/duplexchat/compare/v1.15.2...v1.16.0) (2026-12-20)
+
+
+### Features
+
+* **actions:** /api/act routes, the Act dispatcher and the per-platform opt-in ([8ef9d64](https://github.com/castwright/duplexchat/commit/8ef9d646116ddee575ab42101e7d52c4fe6d5711))
+* **actions:** keep each message's platform IDs beside the feed for channel actions ([94fad8b](https://github.com/castwright/duplexchat/commit/94fad8b5a9b395e436c3c353e7ab28e7f9a5b0aa))
+
 ## [1.15.2](https://github.com/castwright/duplexchat/compare/v1.15.1...v1.15.2) (2026-12-18)
 
 
