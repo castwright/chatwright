@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.20.0](https://github.com/castwright/duplexchat/compare/v1.19.0...v1.20.0) (2026-12-20)
+
+
+### Features
+
+* **dock:** a Twitch channel panel for chat modes, clear chat, shoutouts, announcements and raids ([0ba0161](https://github.com/castwright/duplexchat/commit/0ba016155b0a9958ec8e2a7fdaecb6769c023470))
+
 ## [1.19.0](https://github.com/castwright/duplexchat/compare/v1.18.0...v1.19.0) (2026-12-20)
 
 
