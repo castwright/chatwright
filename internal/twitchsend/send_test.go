@@ -623,7 +623,9 @@ func TestUnknownActionAndScopes(t *testing.T) {
 		"eventsScopes": EventsScopes, "hasEventsScopes": false, "eventsWanted": false,
 		"missingEventsScopes": []any{"moderator:read:followers", "channel:read:redemptions", "channel:read:hype_train"},
 		"heldEventsScopes":    []any{},
-		"pending":             nil, "pendingError": ""}
+		"actionScopes":        toAnyList(ActionScopes), "missingActionScopes": toAnyList(ActionScopes),
+		"heldActionScopes": []any{}, "actionsWanted": false, "actionsReady": actionsReady,
+		"pending": nil, "pendingError": ""}
 	if !reflect.DeepEqual(st, want) {
 		t.Fatalf("setup state: %v", st)
 	}

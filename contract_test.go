@@ -40,6 +40,7 @@ var gated = map[string]string{
 	"/api/setup/youtube/signout": "POST",
 	"/api/setup/youtube/client":  "POST",
 	"/api/setup/youtube/viewers": "POST",
+	"/api/act/settings":          "POST", // the channel actions switch (#109)
 
 	"/api/info/state":          "GET",
 	"/api/info/current":        "GET",

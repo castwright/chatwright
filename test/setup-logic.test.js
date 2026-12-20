@@ -62,3 +62,36 @@ test('signed out with polls on: the sign-in asks for their permission too', () =
   assert.match(line, /^Asks Twitch for these permissions: /);
   assert.ok(line.includes('channel:read:polls — see polls start and end on your own channel, for Twitch events'));
 });
+
+const ACTIONS = ['moderator:manage:banned_users', 'moderator:manage:chat_messages', 'moderator:manage:warnings',
+  'moderator:manage:chat_settings', 'moderator:manage:shoutouts', 'moderator:manage:announcements', 'channel:manage:raids'];
+
+test('channel action permissions held are listed, each with what it does', () => {
+  const line = L.twitchPermissions({ ...base, hasInfoScope: false, heldActionScopes: ACTIONS });
+  assert.match(line, /^Holds these Twitch permissions: user:write:chat /);
+  for (const s of ACTIONS) assert.ok(line.includes(`${s} — ${L.ACTION_SCOPES[s]}, for channel actions`), s);
+  assert.match(line, /Sign out drops them all\.$/);
+  for (const s of ACTIONS) assert.ok(L.ACTION_SCOPES[s], `no words for ${s}`);
+});
+
+test('signed out with channel actions on: Sign in asks for their permissions too', () => {
+  const line = L.twitchPermissions({ ...base, signedIn: false, hasInfoScope: false, actionsWanted: true, actionScopes: ACTIONS });
+  assert.match(line, /^Asks Twitch for these permissions: user:write:chat /);
+  for (const s of ACTIONS) assert.ok(line.includes(s), s);
+  for (const s of EVENTS) assert.ok(!line.includes(s), `events are off: ${s}`);
+});
+
+test('the channel actions switch and its grant prompt', () => {
+  const off = L.twitchActions({ ...base, actionScopes: ACTIONS, missingActionScopes: ACTIONS });
+  assert.equal(off.on, false);
+  assert.equal(off.button, 'Turn on channel actions');
+  assert.equal(off.needs, null, 'off: no prompt');
+  const on = L.twitchActions({ ...base, actionsWanted: true, actionScopes: ACTIONS, missingActionScopes: ACTIONS });
+  assert.equal(on.button, 'Turn off channel actions');
+  assert.match(on.needs, /^Channel actions need more permissions: moderator:manage:banned_users .* Sign in again to grant them\.$/);
+  const one = L.twitchActions({ ...base, actionsWanted: true, missingActionScopes: ['channel:manage:raids'] });
+  assert.equal(one.needs, 'Channel actions need one more permission: channel:manage:raids. Sign in again to grant it.');
+  assert.equal(L.twitchActions({ ...base, actionsWanted: true, missingActionScopes: [] }).needs, null);
+  assert.equal(L.twitchActions({ ...base, signedIn: false, actionsWanted: true, missingActionScopes: ACTIONS }).needs, null, 'signed out: Sign in asks');
+  assert.equal(L.twitchActions({ ...base, pending: {}, actionsWanted: true, missingActionScopes: ACTIONS }).needs, null, 'mid sign-in');
+});

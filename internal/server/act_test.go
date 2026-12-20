@@ -392,3 +392,30 @@ func TestActStateAndSettings(t *testing.T) {
 		t.Errorf("bare: %v", out)
 	}
 }
+
+type statingSender struct {
+	*fakeSender
+	st ActionStatus
+}
+
+func (s statingSender) ActionStatus() ActionStatus { return s.st }
+
+// Before a platform's actions are built, its sender can still say what the
+// sign-in lacks, so /setup and the dock can ask for it now; the action list
+// stays empty.
+func TestActStateFromTheSender(t *testing.T) {
+	missing := []string{"channel:manage:raids"}
+	a := startAPI(Options{
+		Actions: &fakeSettings{on: map[string]bool{"twitch": true}},
+		Senders: map[string]Sender{"twitch": statingSender{newFakeSender(), ActionStatus{SignedIn: true, Missing: missing}}},
+	})
+	_, out := a.do(http.MethodGet, "/api/act/state", map[string]string{"X-Dock-Token": "tok-123"}, "")
+	if !reflect.DeepEqual(out["twitch"], map[string]any{"enabled": true, "signedIn": true, "missing": []any{"channel:manage:raids"}, "actions": []any{}}) {
+		t.Fatalf("state: %v", out)
+	}
+	a.srv.opts.Disabled = func() string { return "Another copy is sending." }
+	_, out = a.do(http.MethodGet, "/api/act/state", map[string]string{"X-Dock-Token": "tok-123"}, "")
+	if out["twitch"].(map[string]any)["signedIn"] != false {
+		t.Fatalf("disabled: %v", out)
+	}
+}

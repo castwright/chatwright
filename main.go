@@ -157,6 +157,8 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		IDBase: twitchHTTP, APIBase: twitchHTTP,
 		OnAuthChange: func() { viewersStale(); kickEvents() },
 		EventKinds:   store.TwitchEvents,
+		// channel actions on: a sign-in asks for their permissions (#109)
+		ActionsWanted: func() bool { return store.ActionOn("twitch") },
 	})
 	if sendLock.Held {
 		events = &twitchevents.Client{
