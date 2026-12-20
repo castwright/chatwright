@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.18.0](https://github.com/castwright/duplexchat/compare/v1.17.0...v1.18.0) (2026-12-20)
+
+
+### Features
+
+* **twitch:** raids, shoutouts and announcements for channel actions ([75777f9](https://github.com/castwright/duplexchat/commit/75777f9721ae414429d26b728c65c73cb3fcf124))
+
 ## [1.17.0](https://github.com/castwright/duplexchat/compare/v1.16.0...v1.17.0) (2026-12-20)
 
 
