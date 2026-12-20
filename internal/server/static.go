@@ -89,6 +89,12 @@ type Options struct {
 	Senders   map[string]Sender                    // by platform
 	Notices   func() []string                      // for /setup: what the owner should see (never secrets)
 
+	// Channel actions (#109). With Actions nil every platform reads as off.
+	Actions    ActionSettings                                      // the per-platform opt-in
+	Moderators map[string]Moderator                                // by platform; none → "unsupported"
+	Refs       ActionRefs                                          // a message's platform IDs
+	Source     func(id string) (platform, channel string, ok bool) // a source in the list
+
 	// Stream info presets, kept in config.json: the raw value as found, and
 	// a cleaned list to save.
 	GetPresets func() any
@@ -129,6 +135,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if m := setupPath.FindStringSubmatch(r.URL.Path); m != nil && r.Method == http.MethodPost {
 		s.setupAction(rw, r, m[1], m[2])
+		return
+	}
+	if s.actRoutes(rw, r) {
 		return
 	}
 	if s.info(rw, r) {

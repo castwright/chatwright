@@ -159,6 +159,32 @@ func (s *Store) SetYouTubeViewers(source string) {
 	s.save()
 }
 
+// ActionOn says whether channel actions are on for platform (#109).
+func (s *Store) ActionOn(platform string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return config.ActionPlatforms(s.cfg.Actions).On(platform)
+}
+
+// SetAction turns channel actions on or off for platform and saves
+// config.json.
+func (s *Store) SetAction(platform string, on bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cur := config.ActionPlatforms(s.cfg.Actions)
+	var next config.Object
+	for _, f := range cur {
+		if f.Key != platform {
+			next = append(next, f)
+		}
+	}
+	if on {
+		next = append(next, config.Field{Key: platform, Value: true})
+	}
+	s.cfg.Actions = next
+	s.save()
+}
+
 // TwitchEvents is the Twitch event kinds turned on in config.json, or nil
 // when they're off (config.TwitchEventKinds).
 func (s *Store) TwitchEvents() []string {
@@ -427,6 +453,7 @@ func (s *Store) save() {
 		TwitchEvents: config.TwitchEventKinds(s.cfg.TwitchEvents),
 		Ignore:       config.IgnoreLists(s.cfg.Ignore),
 		Themes:       config.ThemeChoices(s.cfg.Themes),
+		Actions:      config.ActionPlatforms(s.cfg.Actions),
 	}
 	if err := saved.Write(s.path); err != nil {
 		s.opts.Warn("Couldn't save config.json: " + err.Error())

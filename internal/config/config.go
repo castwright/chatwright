@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -24,6 +25,7 @@ type Config struct {
 	TwitchEvents   any // duplexchat only: see TwitchEventKinds
 	Ignore         any // duplexchat only: see IgnoreLists
 	Themes         any // duplexchat only: see ThemeChoices
+	Actions        any // duplexchat only: see ActionPlatforms
 }
 
 // Defaults are multichat's: loopback, port 3131, no sources.
@@ -62,6 +64,7 @@ func Load(path string) Config {
 	c.TwitchEvents = raw["twitchEvents"]
 	c.Ignore = raw["ignore"]
 	c.Themes = raw["themes"]
+	c.Actions = raw["actions"]
 	return c
 }
 
@@ -141,6 +144,7 @@ type Saved struct {
 	TwitchEvents   []string // written when non-empty; see TwitchEventKinds
 	Ignore         Ignore   // written when either list has someone in it
 	Themes         Object   // written when non-empty; see ThemeChoices
+	Actions        Object   // written when non-empty; see ActionPlatforms
 }
 
 // Object returns the file's contents in multichat's key order, with the
@@ -171,6 +175,9 @@ func (s Saved) Object() Object {
 	}
 	if len(s.Themes) > 0 {
 		o = append(o, Field{"themes", s.Themes})
+	}
+	if len(s.Actions) > 0 {
+		o = append(o, Field{"actions", s.Actions})
 	}
 	return o
 }
@@ -403,4 +410,50 @@ func (o Object) Theme(kind string) string {
 		}
 	}
 	return DefaultTheme
+}
+
+// ActionPlatforms reads config.json's actions (a duplexchat key, #109): the
+// platforms channel actions are turned on for, as {"twitch": true}. Only
+// true counts; anything else is off and left out, so the key is absent
+// until something is on. Platform names this version doesn't know are kept
+// in the order found, so a newer version's survive a save by an older one.
+func ActionPlatforms(v any) Object {
+	var out Object
+	add := func(k string, on any) {
+		if b, ok := on.(bool); ok && b && k != "" {
+			for _, f := range out {
+				if f.Key == k {
+					return
+				}
+			}
+			out = append(out, Field{k, true})
+		}
+	}
+	switch x := v.(type) {
+	case map[string]any:
+		keys := make([]string, 0, len(x))
+		for k := range x {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			add(k, x[k])
+		}
+	case Object:
+		for _, f := range x {
+			add(f.Key, f.Value)
+		}
+	}
+	return out
+}
+
+// On says whether key is true in o.
+func (o Object) On(key string) bool {
+	for _, f := range o {
+		if f.Key == key {
+			b, _ := f.Value.(bool)
+			return b
+		}
+	}
+	return false
 }
