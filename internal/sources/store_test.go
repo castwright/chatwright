@@ -314,3 +314,33 @@ func TestIgnoreSurvivesSaves(t *testing.T) {
 		t.Errorf("an empty list should leave the key out:\n%s", read())
 	}
 }
+
+// Channel actions (#109): off until switched on, saved per platform, kept
+// through the panel's other saves, and a platform this version doesn't know
+// survives.
+func TestActionsSurviveSaves(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(path, []byte(`{"port": 3131, "sources": [], "actions": {"kick": true, "youtube": false}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	read := func() string { b, _ := os.ReadFile(path); return string(b) }
+	s := NewStore(config.Load(path), path, Options{NewID: counterIDs()})
+	if s.ActionOn("twitch") || s.ActionOn("youtube") {
+		t.Fatal("on by default")
+	}
+	s.SetAction("twitch", true)
+	if !s.ActionOn("twitch") || !strings.Contains(read(), "\"actions\": {\n    \"kick\": true,\n    \"twitch\": true\n  }") {
+		t.Fatalf("on:\n%s", read())
+	}
+	if _, err := s.Add("https://www.twitch.tv/examplechannel"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(read(), `"twitch": true`) {
+		t.Fatalf("lost on a source save:\n%s", read())
+	}
+	s.SetAction("twitch", false)
+	s.SetAction("kick", false)
+	if s.ActionOn("twitch") || strings.Contains(read(), "actions") {
+		t.Fatalf("off:\n%s", read())
+	}
+}

@@ -222,3 +222,34 @@ func TestThemesRoundTrip(t *testing.T) {
 		t.Errorf("read back: %v", got)
 	}
 }
+
+// actions (#109): only true counts, unknown platforms survive, sorted from a
+// map, and nothing on leaves the key out.
+func TestActionPlatforms(t *testing.T) {
+	for _, tc := range []struct {
+		in   any
+		want Object
+	}{
+		{nil, nil},
+		{true, nil},
+		{map[string]any{"twitch": false, "youtube": "yes"}, nil},
+		{map[string]any{"youtube": true, "twitch": true, "kick": true, "": true}, Object{{"kick", true}, {"twitch", true}, {"youtube", true}}},
+		{Object{{"youtube", true}, {"twitch", true}, {"youtube", true}}, Object{{"youtube", true}, {"twitch", true}}},
+	} {
+		if got := ActionPlatforms(tc.in); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("ActionPlatforms(%v) = %v, want %v", tc.in, got, tc.want)
+		}
+	}
+	if o := (Object{{"twitch", true}}); !o.On("twitch") || o.On("youtube") {
+		t.Error("On")
+	}
+	path := filepath.Join(t.TempDir(), "config.json")
+	(Saved{}).Write(path)
+	if b, _ := os.ReadFile(path); strings.Contains(string(b), "actions") {
+		t.Errorf("nothing on still wrote the key:\n%s", b)
+	}
+	(Saved{Actions: Object{{"twitch", true}}}).Write(path)
+	if got := ActionPlatforms(Load(path).Actions); !reflect.DeepEqual(got, Object{{"twitch", true}}) {
+		t.Errorf("read back: %v", got)
+	}
+}

@@ -236,6 +236,12 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		GetPresets: store.InfoPresets,
 		SetPresets: store.SetInfoPresets,
 		Senders:    senders,
+		Actions:    store,
+		Refs:       refs,
+		Source: func(id string) (string, string, bool) {
+			e, ok := store.Get(id)
+			return e.Platform, e.Channel, ok
+		},
 		State: func() server.State {
 			return server.State{
 				Version: version, Host: cfg.Host, Port: actual,
