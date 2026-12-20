@@ -75,12 +75,19 @@ type ActionStatus struct {
 	Missing  []string // permissions the sign-in lacks
 }
 
+// ActionStater says what a platform's sign-in means for channel actions. A
+// sender can have it before its platform's actions are built, so /setup and
+// the dock can say what's missing.
+type ActionStater interface {
+	ActionStatus() ActionStatus
+}
+
 // Moderator does one platform's channel actions. An error (or a panic) is
 // logged, and the caller is told only that the platform couldn't be
 // reached.
 type Moderator interface {
+	ActionStater
 	Act(ctx context.Context, a Action) (SendResult, error)
-	ActionStatus() ActionStatus
 }
 
 // actionNames are each platform's actions.
@@ -449,12 +456,21 @@ func (s *Server) ActState() ActsState {
 	one := func(p string) PlatformActions {
 		pa := PlatformActions{Missing: []string{}, Actions: []string{}}
 		pa.Enabled = s.opts.Actions != nil && s.opts.Actions.ActionOn(p)
-		if mod := s.opts.Moderators[p]; mod != nil && s.disabled() == "" {
-			st := mod.ActionStatus()
+		if s.disabled() != "" {
+			return pa
+		}
+		var stater ActionStater = s.opts.Moderators[p]
+		if stater == nil {
+			stater, _ = s.opts.Senders[p].(ActionStater)
+		}
+		if stater != nil {
+			st := stater.ActionStatus()
 			pa.SignedIn = st.SignedIn
 			if st.Missing != nil {
 				pa.Missing = st.Missing
 			}
+		}
+		if s.opts.Moderators[p] != nil {
 			pa.Actions = append(pa.Actions, actionOrder[p]...)
 		}
 		return pa

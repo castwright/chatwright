@@ -258,6 +258,21 @@ sections.twitch = (body, p) => {
     grant.appendChild(button('Grant event permissions', 'primary', b => act('/api/setup/twitch/signin', { events: true }, b)));
     body.appendChild(grant);
   }
+  // Channel actions (#109): off by default. Turning them on doesn't sign in
+  // again by itself; the grant button below does, once, for all seven.
+  if (p.actionScopes && p.actionsReady) {
+    const ca = SetupLogic.twitchActions(p);
+    body.appendChild(el('div', 'note', ca.text));
+    const sw = el('div', 'row');
+    sw.appendChild(button(ca.button, '', b => act('/api/act/settings', { twitch: !ca.on }, b)));
+    body.appendChild(sw);
+    if (ca.needs) {
+      body.appendChild(el('div', 'note bad', ca.needs));
+      const grant = el('div', 'row');
+      grant.appendChild(button('Grant channel action permissions', 'primary', b => act('/api/setup/twitch/signin', { actions: true }, b)));
+      body.appendChild(grant);
+    }
+  }
   body.appendChild(el('div', 'note', SetupLogic.twitchPermissions(p)));
 };
 

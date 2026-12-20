@@ -19,6 +19,19 @@
 
   function eventLine(s, how) { return `${s} — ${EVENT_SCOPES[s] || 'Twitch events'} on your own channel, ${how}`; }
 
+  // What each channel actions permission lets duplexchat do (#109).
+  const ACTION_SCOPES = {
+    'moderator:manage:banned_users': 'ban, time out and unban chatters',
+    'moderator:manage:chat_messages': 'delete messages and clear chat',
+    'moderator:manage:warnings': 'warn chatters',
+    'moderator:manage:chat_settings': 'change chat modes (slow, followers-only, subs-only, emote-only, unique)',
+    'moderator:manage:shoutouts': 'give shoutouts',
+    'moderator:manage:announcements': 'post announcements',
+    'channel:manage:raids': 'start and cancel raids from your channel',
+  };
+
+  function actionLine(s) { return `${s} — ${ACTION_SCOPES[s] || 'channel actions'}, for channel actions from the dock`; }
+
   // The Twitch permissions line. It has to say what the sign-in holds, not
   // what a first sign-in asks for; signed out, what the next sign-in asks for.
   function twitchPermissions(p) {
@@ -29,22 +42,45 @@
       // Every events permission the token holds, wanted now or not; an
       // older server only says what's missing from the wanted ones.
       const held = p.heldEventsScopes || events.filter(s => !missing.includes(s));
-      if (held.length) {
+      const heldActions = p.heldActionScopes || [];
+      if (held.length || heldActions.length) {
         const lines = [chat];
         if (p.hasInfoScope) lines.push(`${p.infoScope} — change the stream's title, category and tags, granted from the stream info panel`);
         for (const s of held) lines.push(eventLine(s, 'granted for Twitch events'));
+        for (const s of heldActions) lines.push(actionLine(s));
         return `Holds these Twitch permissions: ${lines.join('; ')}. Nothing else. Sign out drops them all.`;
       }
       if (p.hasInfoScope) {
         return `Holds two Twitch permissions: ${chat} — and ${p.infoScope} — change the stream's title, category and tags, granted from the stream info panel. Nothing else. Sign out drops both.`;
       }
-    } else if (p.eventsWanted && events.length) {
-      // With Twitch events on, Sign in asks for their permissions too.
-      const lines = [chat, ...events.map(s => eventLine(s, 'for Twitch events'))];
+    } else if ((p.eventsWanted && events.length) || (p.actionsWanted && (p.actionScopes || []).length)) {
+      // With Twitch events or channel actions on, Sign in asks for their permissions too.
+      const lines = [chat];
+      if (p.eventsWanted) lines.push(...events.map(s => eventLine(s, 'for Twitch events')));
+      if (p.actionsWanted) lines.push(...p.actionScopes.map(actionLine));
       return `Asks Twitch for these permissions: ${lines.join('; ')}. Nothing else.`;
     }
     return `Asks Twitch for one permission: ${chat}. Nothing else.`;
   }
 
-  return { EVENT_SCOPES, twitchPermissions };
+  // The channel actions block on the Twitch card: what the switch says, and
+  // whether the sign-in still lacks permissions (and which).
+  function twitchActions(p) {
+    const missing = p.missingActionScopes || [];
+    const on = !!p.actionsWanted;
+    const out = {
+      on,
+      text: on
+        ? 'Channel actions are on: the dock can ban, time out, delete, warn, change chat modes, raid, shout out and announce.'
+        : 'Channel actions are off. Turn them on to moderate, raid, shout out and announce from the dock. They need seven more Twitch permissions.',
+      button: on ? 'Turn off channel actions' : 'Turn on channel actions',
+      needs: null,
+    };
+    if (on && p.signedIn && !p.pending && missing.length) {
+      out.needs = `Channel actions need ${missing.length === 1 ? 'one more permission' : 'more permissions'}: ${missing.join(' ')}. Sign in again to grant ${missing.length === 1 ? 'it' : 'them'}.`;
+    }
+    return out;
+  }
+
+  return { EVENT_SCOPES, ACTION_SCOPES, twitchPermissions, twitchActions };
 });

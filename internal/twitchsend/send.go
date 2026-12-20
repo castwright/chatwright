@@ -82,6 +82,10 @@ type Options struct {
 	// kind on). nil: only the default kinds' permissions. A panic in it is
 	// contained.
 	EventKinds func() []string
+	// ActionsWanted is whether channel actions are on for Twitch (#109), so
+	// a sign-in asks for their permissions and /setup can say when it lacks
+	// them. nil: off. A panic in it is contained.
+	ActionsWanted func() bool
 
 	IDBase, APIBase string // "" → https://id.twitch.tv, https://api.twitch.tv
 	Now             func() time.Time
@@ -216,6 +220,17 @@ func (s *Sender) SetupState(int) *jsjson.Object {
 	}
 	wanted := s.eventsWanted()
 	wantedEvents := s.wantedEventsScopes()
+	toAny := func(l []string) []any {
+		out := make([]any, len(l))
+		for i, v := range l {
+			out[i] = v
+		}
+		return out
+	}
+	actionScopes := toAny(ActionScopes)
+	missingActions := toAny(s.MissingActionScopes())
+	heldActions := toAny(s.heldActionScopes())
+	actionsWanted := s.actionsWanted()
 	held := []any{}
 	for _, e := range EventKindScopes {
 		if s.hasScope(e.Scope) {
@@ -231,6 +246,8 @@ func (s *Sender) SetupState(int) *jsjson.Object {
 	return ok("clientId", s.o.ClientID(), "scopes", Scopes, "infoScope", InfoScope,
 		"hasInfoScope", has, "eventsScopes", strings.Join(wantedEvents, " "), "hasEventsScopes", events,
 		"missingEventsScopes", missingAny, "heldEventsScopes", held, "eventsWanted", wanted,
+		"actionScopes", actionScopes, "missingActionScopes", missingActions, "heldActionScopes", heldActions,
+		"actionsWanted", actionsWanted, "actionsReady", actionsReady,
 		"pending", p, "pendingError", s.pendingError)
 }
 
@@ -306,8 +323,9 @@ func (s *Sender) setClient(body *jsjson.Object) (*server.SetupResult, error) {
 
 // startDeviceFlow asks Twitch for a code to show. body.info: the stream info
 // panel is asking, so ask for its scope too; body.events: the same for
-// Twitch events. A permission already granted is asked for again, or
-// signing in a second time from /setup would quietly take it away.
+// Twitch events; body.actions: the same for channel actions, which are also
+// asked for while they're on. A permission already granted is asked for
+// again, or signing in a second time from /setup would quietly take it away.
 func (s *Sender) startDeviceFlow(ctx context.Context, body *jsjson.Object) (*server.SetupResult, error) {
 	clientID := s.o.ClientID()
 	if clientID == "" {
@@ -319,6 +337,9 @@ func (s *Sender) startDeviceFlow(ctx context.Context, body *jsjson.Object) (*ser
 	}
 	if events, _ := body.Get("events"); events == true || s.hasAnyEventsScope() {
 		scopes += " " + strings.Join(s.askEventsScopes(), " ")
+	}
+	if actions, _ := body.Get("actions"); s.askActionScopes(actions == true) {
+		scopes += " " + strings.Join(ActionScopes, " ")
 	}
 	s.mu.Lock()
 	s.stopPending()
