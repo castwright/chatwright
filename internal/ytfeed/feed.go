@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/duplexchat/internal/hub"
 )
 
 // Sources finds the handlers of the YouTube source reading video's chat.
@@ -365,7 +366,7 @@ func (f *Feed) deliver(m Message) {
 	fields := m.fields(f.emoji, f.badges)
 	f.mu.Unlock()
 	if fields != nil {
-		h.Message(fields)
+		h.Message(append(fields, app.RefField(hub.Ref{UserID: m.User.ID, NativeID: m.ID, DataAPI: true})))
 	}
 }
 

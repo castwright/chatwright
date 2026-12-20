@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/duplexchat/internal/hub"
 )
 
 // rig is a feed with a fake clock and one YouTube source on video V.
@@ -308,5 +309,20 @@ func TestNoFallbackNoSource(t *testing.T) {
 	r.feed.Message(json.RawMessage(strings.Replace(string(msg("L1", 5)), `"video":"V"`, `"video":"U"`, 1)))
 	if got := r.ids(); len(got) != 0 {
 		t.Fatalf("got %v", got)
+	}
+}
+
+// The engine's feed has the Data API's message IDs, which the Data API's
+// delete takes as they are (#109).
+func TestFeedMessagesCarryDataAPIRefs(t *testing.T) {
+	r := newRig()
+	r.feed.State("V", "", "", "reading", 80*time.Second)
+	at := t0.Add(time.Second).Format(time.RFC3339Nano)
+	r.feed.Message(json.RawMessage(`{"id":"LCC.abc","at":"` + at + `","video":"V","user":{"id":"UCm","display":"M","roles":[]},"parts":[{"type":"text","text":"hi"}],"kind":"chat","type":"textMessageEvent"}`))
+	if len(r.shown) != 1 {
+		t.Fatalf("shown %d", len(r.shown))
+	}
+	if ref, ok := field(r.shown[0], "\x00ref").(hub.Ref); !ok || ref != (hub.Ref{UserID: "UCm", NativeID: "LCC.abc", DataAPI: true}) {
+		t.Errorf("ref = %+v", field(r.shown[0], "\x00ref"))
 	}
 }

@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/duplexchat/internal/hub"
 	"github.com/castwright/duplexchat/internal/sources"
 	"github.com/castwright/duplexchat/internal/targets"
 )
@@ -373,6 +374,7 @@ func (r *Reader) privmsg(m Line) {
 		{Key: "parts", Value: buildParts(text, m.Tags, r.extMap())},
 		{Key: "action", Value: action},
 		{Key: "firstMsg", Value: m.Tags["first-msg"] == "1"},
+		app.RefField(ref(m, m.Cmd == "PRIVMSG")),
 	})
 	if m.Cmd == "PRIVMSG" {
 		r.events(m, id)
@@ -409,6 +411,7 @@ func (r *Reader) usernotice(m Line) {
 			{Key: "author", Value: r.author(m)},
 			{Key: "parts", Value: []app.Part{}},
 			{Key: "system", Value: sys},
+			app.RefField(ref(m, false)),
 		})
 	}
 	if m.Trailing != nil && *m.Trailing != "" {
@@ -417,8 +420,21 @@ func (r *Reader) usernotice(m Line) {
 			{Key: "kind", Value: "chat"},
 			{Key: "author", Value: r.author(m)},
 			{Key: "parts", Value: buildParts(*m.Trailing, m.Tags, r.extMap())},
+			app.RefField(ref(m, false)),
 		})
 	}
+}
+
+// ref is a line's IDs for channel actions. The message ID is this
+// channel's own id tag, not the Shared Chat source-id msgID prefers: a
+// delete goes to the room the line was read in. A USERNOTICE's id isn't a
+// chat message Helix can delete, so it gets none.
+func ref(m Line, deletable bool) hub.Ref {
+	r := hub.Ref{UserID: m.Tags["user-id"], RoomID: m.Tags["room-id"]}
+	if deletable {
+		r.NativeID = m.Tags["id"]
+	}
+	return r
 }
 
 // Target is where this chat is, for reply targets.

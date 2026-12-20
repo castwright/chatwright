@@ -82,6 +82,10 @@ type App struct {
 	// (castwright/castwright#555). Replies follow it, whether or not the
 	// engine's chat feed is reading (#205). May be nil.
 	EngineLive func() (video, channelID, channelTitle string, ok bool)
+	// Refs hears every message published from a source, with its platform,
+	// so channel actions can find a message's platform IDs later (#109). It
+	// must not block. May be nil.
+	Refs func(platform string, m hub.Msg)
 
 	mu                sync.Mutex
 	adapters          map[string]Adapter
@@ -146,7 +150,7 @@ func (a *App) EngineYouTube(video, title string) Handlers {
 			if ignored(fields, e.Platform, a.Store) {
 				return
 			}
-			a.Hub.Publish(BuildMsg(fields, e, a.now()))
+			a.publish(e.Platform, BuildMsg(fields, e, a.now()))
 		},
 		Remove:       a.Hub.Remove,
 		RemoveAuthor: func(key string) { a.Hub.RemoveAuthor(e.ID, key) },
@@ -330,6 +334,14 @@ func (a *App) SetTheme(kind, name string) config.Object {
 	return saved
 }
 
+// publish sends a source's message to the feed and tells Refs about it.
+func (a *App) publish(platform string, m hub.Msg) {
+	a.Hub.Publish(m)
+	if a.Refs != nil {
+		a.Refs(platform, m)
+	}
+}
+
 // ClearAll is the panel's clear button.
 func (a *App) ClearAll() { a.Hub.ClearAll() }
 
@@ -354,7 +366,7 @@ func (a *App) handlers(id, platform string) Handlers {
 			if ignored(fields, e.Platform, a.Store) {
 				return
 			}
-			a.Hub.Publish(BuildMsg(fields, e, a.now()))
+			a.publish(e.Platform, BuildMsg(fields, e, a.now()))
 		},
 		Remove:       a.Hub.Remove,
 		RemoveAuthor: func(key string) { a.Hub.RemoveAuthor(id, key) },

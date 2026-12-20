@@ -39,11 +39,22 @@ var NoViewers = ViewerCounts{Twitch: Count{State: "none"}, YouTube: Count{State:
 
 // Msg is a chat message ready to send: its encoded JSON, plus the fields the
 // history is edited by. AuthorKey is nil when the message has no author key.
+// Ref is nil when the reader didn't give one.
 type Msg struct {
 	ID        string
 	Source    string
 	AuthorKey *string
 	JSON      []byte
+	Ref       *Ref // for channel actions (#109); never encoded, never sent
+}
+
+// Ref is what channel actions need about a message that its JSON doesn't
+// carry: the platform's own IDs. It stays on the server.
+type Ref struct {
+	UserID   string // Twitch: the user-id tag. YouTube: the author's channel ID
+	NativeID string // the platform's message ID, without the "tw:" / "yt:" prefix
+	RoomID   string // Twitch: the channel the line was read in (room-id), the one a delete goes to
+	DataAPI  bool   // YouTube: NativeID is a Data API ID (the engine's feed), not an InnerTube one
 }
 
 // Options are the hub's settings; zero values mean multichat's.

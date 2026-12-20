@@ -15,13 +15,24 @@ type Field struct {
 	Value any
 }
 
+// RefField carries a message's platform IDs from its reader to the feed's
+// history. It's never encoded: the pages and the engine never see it.
+func RefField(r hub.Ref) Field { return Field{Key: refKey, Value: r} }
+
+const refKey = "\x00ref"
+
 func encode(fields []Field) []byte {
 	var buf bytes.Buffer
 	buf.WriteByte('{')
-	for i, f := range fields {
-		if i > 0 {
+	first := true
+	for _, f := range fields {
+		if f.Key == refKey {
+			continue
+		}
+		if !first {
 			buf.WriteByte(',')
 		}
+		first = false
 		k, _ := json.Marshal(f.Key)
 		buf.Write(k)
 		buf.WriteByte(':')
@@ -73,6 +84,10 @@ func toMsg(fields []Field) hub.Msg {
 		case "author":
 			if k, ok := authorKey(f.Value); ok {
 				m.AuthorKey = &k
+			}
+		case refKey:
+			if r, ok := f.Value.(hub.Ref); ok {
+				m.Ref = &r
 			}
 		}
 	}
