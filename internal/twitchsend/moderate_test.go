@@ -330,3 +330,41 @@ func TestShoutoutCooldownIsNotTheSharedLimit(t *testing.T) {
 		t.Errorf("a delete after a shoutout cooldown: %+v", res)
 	}
 }
+
+// Get Chat Settings, without moderator_id: the public settings need no scope
+// beyond the sign-in. Off is 0 for slow mode and -1 for followers-only.
+func TestReadModes(t *testing.T) {
+	f := newFake(t, 0)
+	s := makeSender(t, f).sender
+	sub := server.Subject{Source: "tw1", Channel: "examplechannel"}
+	if _, res, err := s.ReadModes(context.Background(), sub); err != nil || res.Code != "not_signed_in" {
+		t.Fatalf("signed out: %+v %v", res, err)
+	}
+	signIn(t, s) // no action scopes: still readable
+	m, res, err := s.ReadModes(context.Background(), sub)
+	if err != nil || !res.OK || m != (server.ChatModes{Slow: 30, Followers: 10, EmoteOnly: true}) {
+		t.Fatalf("read: %+v %+v %v", m, res, err)
+	}
+	calls := f.find(func(c call) bool { return c.key == "GET /helix/chat/settings" })
+	if len(calls) != 1 || calls[0].rawQuery != "broadcaster_id=9001" {
+		t.Errorf("asked %+v", calls)
+	}
+	f.state(func() {
+		f.settings = func(call) reply {
+			return reply{200, map[string]any{"data": []any{map[string]any{
+				"slow_mode": false, "slow_mode_wait_time": nil, "follower_mode": false, "follower_mode_duration": nil,
+				"subscriber_mode": true, "emote_mode": false, "unique_chat_mode": true,
+			}}}, nil}
+		}
+	})
+	m, res, _ = s.ReadModes(context.Background(), server.Subject{Channel: "examplechannel", RoomID: "100"})
+	if !res.OK || m != (server.ChatModes{Followers: -1, Subs: true, Unique: true}) {
+		t.Errorf("all off but subs and unique: %+v %+v", m, res)
+	}
+	f.state(func() {
+		f.settings = func(call) reply { return reply{400, map[string]any{"message": "Invalid broadcaster_id"}, nil} }
+	})
+	if _, res, _ := s.ReadModes(context.Background(), sub); res.OK || res.Code != "failed" || res.Reason != "Invalid broadcaster_id" {
+		t.Errorf("refused: %+v", res)
+	}
+}

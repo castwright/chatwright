@@ -241,7 +241,7 @@ pages; the API reference itself gives no number.
 ## Channel actions
 
 Moderate from the dock without opening Twitch in a browser: delete a message, time someone
-out, warn them, shout them out, or ban them. Twitch only for now. YouTube follows once its
+out, warn or ban them, change chat modes, shout out, announce, raid. Twitch only for now. YouTube follows once its
 message IDs are checked against the Data API.
 
 ### Turning them on
@@ -271,10 +271,24 @@ them — through Twitch's own notice — so there's one path, not two.
 
 There's no menu on the channel owner's messages or on your own.
 
-### What it can't do yet
+### The channel panel
 
-Chat modes, clear chat, raids, shoutouts by name and announcements are built on the server
-but don't have dock controls yet. They're next.
+**Twitch ▾**, next to **Clear chat** at the top of the dock, opens the controls that are about
+a channel rather than a message. With more than one Twitch chat in the panel, pick which one
+at the top; it starts on your reply target.
+
+- **Chat modes** — slow mode, followers-only, subs-only, emote-only, unique chat. They're
+  read from Twitch when the panel opens, so they show what's actually set, wherever it was
+  set. A change goes out as you make it.
+- **Shout out** a channel by name, and **Announce** — a highlighted message, in the channel's
+  color or one of Twitch's four others.
+- **Raid** takes a name and a second press. It always goes from *your* channel — only a
+  broadcaster can raid — whichever chat is picked. While Twitch counts it down, the button
+  turns into **Raid 1:12** and the panel has **Cancel raid**. Twitch sends it after about 90
+  seconds, or sooner if you click *Raid Now* on Twitch.
+- **Clear chat** wipes every message in that Twitch channel, for everyone, and takes a second
+  press. Not the same as the dock's own **Clear chat** button, which only clears the overlay
+  and the dock.
 
 ### When an action fails
 

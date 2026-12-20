@@ -75,6 +75,8 @@ type fakeTwitch struct {
 	patches []call
 	// mod scripts the moderation endpoints (#109); nil: Twitch's success
 	mod func(c call) reply
+	// settings scripts Get Chat Settings; nil: slow 30 s, followers 10 min, emote-only
+	settings func(c call) reply
 }
 
 // modScope is the scope each moderation endpoint needs.
@@ -242,6 +244,19 @@ func (f *fakeTwitch) serve(w http.ResponseWriter, r *http.Request) {
 				map[string]any{"id": "509670", "name": "Example Category", "box_art_url": "https://static-cdn.jtvnw.net/ttv-boxart/509670-52x72.jpg"},
 				map[string]any{"name": "no id"},
 			}, "pagination": map[string]any{}}, nil}
+		}
+	case "GET /helix/chat/settings":
+		switch {
+		case !f.authed(c):
+			rep = invalid
+		case f.settings != nil:
+			rep = f.settings(c)
+		default:
+			rep = reply{200, map[string]any{"data": []any{map[string]any{
+				"broadcaster_id": c.query.Get("broadcaster_id"), "slow_mode": true, "slow_mode_wait_time": 30,
+				"follower_mode": true, "follower_mode_duration": 10, "subscriber_mode": false,
+				"emote_mode": true, "unique_chat_mode": false, "non_moderator_chat_delay": nil,
+			}}}, nil}
 		}
 	case "POST /helix/moderation/bans", "DELETE /helix/moderation/bans", "DELETE /helix/moderation/chat",
 		"POST /helix/moderation/warnings", "PATCH /helix/chat/settings", "POST /helix/chat/shoutouts",

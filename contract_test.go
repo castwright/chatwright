@@ -42,6 +42,8 @@ var gated = map[string]string{
 	"/api/setup/youtube/viewers": "POST",
 	"/api/act/settings":          "POST", // the channel actions switch (#109)
 	"/api/act/state":             "GET",  // what the dock's message menu offers (#109)
+	"/api/act/twitch/modes":      "GET",  // the channel panel's chat modes (#109)
+	"/api/act/twitch/":           "POST", // + <action>, from the channel panel
 	"/api/act/":                  "POST", // + <platform>/<action>
 
 	"/api/info/state":          "GET",
@@ -53,7 +55,7 @@ var gated = map[string]string{
 }
 
 // suffix completes a prefix route the pages build on.
-var suffix = map[string]string{"/api/sources/": "abcd1234", "/api/setup/": "twitch/client", "/api/act/": "twitch/delete"}
+var suffix = map[string]string{"/api/sources/": "abcd1234", "/api/setup/": "twitch/client", "/api/act/": "twitch/delete", "/api/act/twitch/": "delete"}
 
 func referenced(t *testing.T) map[string][]string {
 	t.Helper()

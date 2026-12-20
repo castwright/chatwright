@@ -44,12 +44,13 @@
     padding: 4px 12px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
   }
   #empty { color: var(--mut); padding: 14px 8px; font-size: 13px; }
-  #clear {
-    position: absolute; top: 6px; right: 14px; z-index: 1;
+  #tools { position: absolute; top: 6px; right: 14px; z-index: 2; display: flex; gap: 5px; }
+  #clear, #chan {
     background: var(--chip-glass); color: var(--mut); border: 1px solid var(--line); border-radius: 999px;
     padding: 2px 10px; font: inherit; font-size: 11.5px; cursor: pointer; opacity: 0.6;
   }
-  #clear:hover, #clear.armed { opacity: 1; }
+  #clear:hover, #clear.armed, #chan:hover, #chan.open { opacity: 1; }
+  #chan.raiding { opacity: 1; border-color: var(--acc); color: var(--acc); font-weight: 700; font-variant-numeric: tabular-nums; }
   #clear.armed { border-color: var(--err); color: var(--err); font-weight: 700; }
   #composer { border-top: 1px solid var(--line); background: var(--card); padding: 7px 8px 8px; }
   #picker { display: flex; gap: 5px; margin-bottom: 6px; }
@@ -122,6 +123,35 @@
   }
   #menu .reason input:focus { outline: none; border-color: var(--acc); }
   #menu .reason button.item { width: auto; flex: none; background: var(--chip); }
+  /* the Twitch channel panel: modes, clear, shoutout, announce, raid */
+  #panel {
+    position: absolute; top: 34px; right: 14px; z-index: 3; width: min(300px, calc(100% - 28px));
+    max-height: calc(100% - 42px); overflow-y: auto;
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px 8px;
+    box-shadow: 0 6px 18px #0009; font-size: 12.5px;
+  }
+  #panel h3 { font-size: 11px; font-weight: 600; color: var(--mut); text-transform: uppercase; letter-spacing: 0.05em; margin: 9px 0 4px; }
+  #panel h3:first-child { margin-top: 2px; }
+  #panel .row { display: flex; gap: 5px; align-items: center; margin-bottom: 5px; }
+  #panel .row > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #panel select, #panel input[type=text] {
+    background: var(--field); color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
+    padding: 3px 6px; font: inherit; min-width: 0;
+  }
+  #panel input[type=text] { flex: 1; }
+  #panel select:focus, #panel input:focus { outline: none; border-color: var(--acc); }
+  #panel label.tog { display: inline-flex; gap: 5px; align-items: center; margin-right: 10px; cursor: pointer; }
+  #panel button.do {
+    flex: none; background: var(--chip); color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
+    padding: 3px 9px; font: inherit; cursor: pointer;
+  }
+  #panel button.do:hover, #panel button.do:focus { border-color: var(--acc); outline: none; }
+  #panel button.do.armed { border-color: var(--err); color: var(--err); font-weight: 700; }
+  #panel .note { color: var(--mut); padding: 4px 0; }
+  #panel a { color: var(--acc); }
+  #panel .pstate { min-height: 16px; margin-top: 4px; font-size: 12px; color: var(--mut); overflow-wrap: anywhere; }
+  #panel .pstate.ok { color: var(--ok); }
+  #panel .pstate.bad { color: var(--err); }
 </style>
 <link rel="stylesheet" id="theme" href="/theme/dock.css">
 </head>
@@ -129,8 +159,12 @@
 <div id="feedwrap">
   <div id="feed"><div id="empty">No messages yet. Add your stream links in the <a href="/" target="_blank" rel="noopener" style="color:var(--acc)">panel</a>.</div></div>
   <button id="jump" hidden>New messages ↓</button>
-  <button id="clear" type="button" title="Clear both chats from the overlay and this dock" hidden>Clear chat</button>
+  <div id="tools">
+    <button id="chan" type="button" title="Twitch channel controls: chat modes, clear, shout out, announce, raid" aria-haspopup="dialog" hidden>Twitch ▾</button>
+    <button id="clear" type="button" title="Clear both chats from the overlay and this dock" hidden>Clear chat</button>
+  </div>
   <div id="menu" role="menu" hidden></div>
+  <div id="panel" role="dialog" aria-label="Twitch channel controls" hidden></div>
 </div>
 <form id="composer" autocomplete="off">
   <div id="picker">
@@ -572,6 +606,8 @@ function renderActs() {
     document.body.classList.toggle('acts-' + p, !!(st && st.enabled && st.actions && st.actions.length));
   }
   if (menuLine && !document.body.classList.contains('acts-' + menuLine.dataset.platform)) closeMenu();
+  renderChan();
+  if (panelOpen && !A.panelFor(acts, [], null)) closePanel();
 }
 
 function lineInfo(line) {
@@ -622,13 +658,20 @@ function closeMenu() {
   if (menuLine) menuLine.classList.remove('menu-open');
   menuLine = null;
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuLine) { const more = menuLine.querySelector('.more'); closeMenu(); if (more) more.focus(); } });
-document.addEventListener('mousedown', e => { if (menuLine && !menuEl.contains(e.target) && !e.target.closest('.more')) closeMenu(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (menuLine) { const more = menuLine.querySelector('.more'); closeMenu(); if (more) more.focus(); }
+  if (panelOpen) { closePanel(); chanBtn.focus(); }
+});
+document.addEventListener('mousedown', e => {
+  if (menuLine && !menuEl.contains(e.target) && !e.target.closest('.more')) closeMenu();
+  if (panelOpen && !panelEl.contains(e.target) && e.target !== chanBtn) closePanel();
+});
 
-function held(p) {
+function held(p, tell) {
   const left = Math.ceil(((holds[p] || 0) - Date.now()) / 1000);
   if (left <= 0) return false;
-  say([{ cls: 'bad', text: `${A.LABEL[p]}: rate limited — try again in ${left}s` }]);
+  (tell || say)([{ cls: 'bad', text: `${A.LABEL[p]}: rate limited — try again in ${left}s` }]);
   return true;
 }
 function arm(b, text) {
@@ -701,6 +744,258 @@ async function actPost(req) {
   } catch (e) {
     return { status: 0, j: { error: 'no connection to the server' } };
   }
+}
+
+// ---------- the Twitch channel panel (#109) ----------
+// Things about a channel rather than a message: chat modes, clear chat,
+// shout out by name, announce, raid. The chip shows a raid's countdown even
+// with the panel shut.
+const chanBtn = document.getElementById('chan');
+const panelEl = document.getElementById('panel');
+let panelOpen = false;
+let panelSource = null;
+let panelArmed = null;
+let panelArmTimer = null;
+let raidShown = '';         // which raid the panel's raid row is drawn for
+let raidReread = 0;
+let pstateEl = null;
+
+function panelInfo() {
+  const s = platforms && platforms.twitch;
+  const target = s && s.targetKey ? s.targetKey.split(':')[0] : null;
+  return A.panelFor(acts, s ? s.choices : [], panelSource || target);
+}
+function raidNow() { return acts && acts.twitch && acts.twitch.raid; }
+function renderChan() {
+  const st = acts && acts.twitch;
+  chanBtn.hidden = !token || !(st && st.enabled && st.actions && st.actions.length);
+  const left = A.raidLeft(raidNow(), Date.now());
+  chanBtn.classList.toggle('raiding', left != null);
+  chanBtn.textContent = left != null ? `Raid ${A.clock(left)}` : 'Twitch ▾';
+  // Twitch's countdown is up: the server lets it go too, so read the state
+  // again (not more than every few seconds, in case the clocks differ)
+  if (left === 0 && Date.now() - raidReread > 3000) { raidReread = Date.now(); refreshActs(); }
+  if (panelOpen) renderRaid();
+}
+setInterval(() => { if (raidNow()) renderChan(); }, 1000);
+
+chanBtn.onclick = () => (panelOpen ? closePanel() : openPanel());
+function closePanel() {
+  panelOpen = false;
+  panelEl.hidden = true;
+  panelEl.textContent = '';
+  chanBtn.classList.remove('open');
+  disarm();
+}
+function pSay(parts) {
+  if (!pstateEl) return;
+  const p = parts[0] || { text: '' };
+  pstateEl.className = 'pstate ' + (p.cls || '');
+  pstateEl.textContent = p.text;
+  if (p.setup) { pstateEl.append(' '); pstateEl.appendChild(setupLink()); }
+}
+function disarm() {
+  clearTimeout(panelArmTimer);
+  if (panelArmed) { panelArmed.textContent = panelArmed.dataset.label; panelArmed.classList.remove('armed'); }
+  panelArmed = null;
+}
+// armed is true on a button's second press; the first arms it for a few seconds.
+function armed(b, text) {
+  if (panelArmed === b) { disarm(); return true; }
+  disarm();
+  panelArmed = b;
+  b.dataset.label = b.textContent;
+  b.textContent = text;
+  b.classList.add('armed');
+  panelArmTimer = setTimeout(disarm, L.CLEAR_WINDOW);
+  return false;
+}
+function doBtn(text, onclick) { const b = el('button', 'do', text); b.type = 'button'; b.onclick = onclick; return b; }
+function field(placeholder, max) { const i = el('input'); i.type = 'text'; i.placeholder = placeholder; i.maxLength = max; i.spellcheck = false; return i; }
+function enterClicks(input, b) { input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); b.click(); } }); }
+
+async function panelAct(name, input, item, who) {
+  if (held('twitch', pSay)) return null;
+  const req = A.channelRequest(name, panelSource, input);
+  if (req.error) { pSay([{ cls: 'bad', text: req.error }]); return null; }
+  disarm();
+  pSay([{ text: 'Twitch: …' }]);
+  const out = await actPost(req);
+  const line = A.resultLine('twitch', item || { name }, who || '', out.status, out.j);
+  const until = A.holdUntil(out.j, Date.now());
+  if (until) holds.twitch = until;
+  pSay([line]);
+  if (line.refresh || name === 'raid' || name === 'raid-cancel') await refreshActs();
+  return line;
+}
+
+function openPanel() {
+  closeMenu();
+  const info = panelInfo();
+  if (!info) return;
+  panelOpen = true;
+  chanBtn.classList.add('open');
+  panelEl.textContent = '';
+  raidShown = null;
+  if (info.setup || (info.note && !info.raid)) {
+    const n = el('div', 'note', info.note + ' ');
+    if (info.setup) n.appendChild(setupLink());
+    panelEl.appendChild(n);
+    panelEl.hidden = false;
+    return;
+  }
+  panelSource = info.source;
+  if (info.sources.length) {
+    panelEl.appendChild(el('h3', '', 'Channel'));
+    const row = el('div', 'row');
+    if (info.sources.length > 1) {
+      const sel = el('select');
+      for (const c of info.sources) sel.appendChild(new Option(c.label, c.id));
+      sel.value = panelSource;
+      sel.onchange = () => { panelSource = sel.value; openPanel(); };
+      row.appendChild(sel);
+    } else row.appendChild(el('span', '', info.sources[0].label));
+    panelEl.appendChild(row);
+  } else if (info.note) panelEl.appendChild(el('div', 'note', info.note));
+  if (info.modes) panelModes();
+  if (info.shoutout) {
+    panelEl.appendChild(el('h3', '', 'Shout out'));
+    const row = el('div', 'row');
+    const to = field('Twitch name', 26);
+    const go = doBtn('Shout out', async () => {
+      const name = to.value.trim().replace(/^@/, '');
+      const line = await panelAct('shoutout', { to: to.value }, { name: 'shoutout' }, name);
+      if (line && line.cls === 'ok') to.value = '';
+    });
+    enterClicks(to, go);
+    row.append(to, go);
+    panelEl.appendChild(row);
+  }
+  if (info.announce) {
+    panelEl.appendChild(el('h3', '', 'Announce'));
+    const row = el('div', 'row');
+    const text = field('Announcement', 500);
+    row.appendChild(text);
+    panelEl.appendChild(row);
+    const row2 = el('div', 'row');
+    const color = el('select');
+    for (const c of A.COLORS) color.appendChild(new Option(c === 'primary' ? 'Channel color' : c[0].toUpperCase() + c.slice(1), c));
+    const go = doBtn('Announce', async () => {
+      const line = await panelAct('announce', { text: text.value, color: color.value });
+      if (line && line.cls === 'ok') text.value = '';
+    });
+    enterClicks(text, go);
+    row2.append(color, el('span'), go);
+    panelEl.appendChild(row2);
+  }
+  if (info.raid) {
+    panelEl.appendChild(el('h3', '', 'Raid'));
+    const raidRow = el('div', 'row');
+    raidRow.id = 'raidrow';
+    panelEl.appendChild(raidRow);
+  }
+  if (info.clear) {
+    panelEl.appendChild(el('h3', '', 'Clear chat'));
+    const row = el('div', 'row');
+    const label = (info.sources.find(c => c.id === panelSource) || {}).label || 'this channel';
+    row.appendChild(el('span', '', `Every message in ${label}, for everyone`));
+    row.appendChild(doBtn('Clear…', function () {
+      if (!armed(this, 'Press again')) return;
+      panelAct('clear-chat');
+    }));
+    panelEl.appendChild(row);
+  }
+  pstateEl = el('div', 'pstate');
+  panelEl.appendChild(pstateEl);
+  panelEl.hidden = false;
+  renderRaid();
+  const first = panelEl.querySelector('select, input, button');
+  if (first) first.focus();
+}
+
+// renderRaid draws the raid row: a name and Raid, or the countdown and Cancel.
+function renderRaid() {
+  const row = document.getElementById('raidrow');
+  if (!row) return;
+  const raid = raidNow();
+  const left = A.raidLeft(raid, Date.now());
+  const key = raid && left ? raid.to + raid.startedAt : '';
+  if (key && key === raidShown) { row.firstChild.textContent = `Raiding ${raid.to} · ${A.clock(left)}`; return; }
+  if (key === raidShown) return;
+  raidShown = key;
+  row.textContent = '';
+  if (key) {
+    row.appendChild(el('span', '', `Raiding ${raid.to} · ${A.clock(left)}`));
+    row.appendChild(doBtn('Cancel raid', () => panelAct('raid-cancel')));
+    return;
+  }
+  const to = field('Channel to raid', 26);
+  const go = doBtn('Raid…', function () {
+    const req = A.channelRequest('raid', panelSource, { to: to.value });
+    if (req.error) { pSay([{ cls: 'bad', text: req.error }]); return; }
+    if (!armed(this, `Raid ${req.body.to}? Press again`)) return;
+    panelAct('raid', { to: to.value }, { name: 'raid' }, req.body.to);
+  });
+  enterClicks(to, go);
+  row.append(to, go);
+}
+
+// panelModes reads the channel's settings, then draws a control for each;
+// a change sends just that one, and a refusal re-reads them.
+async function panelModes() {
+  panelEl.appendChild(el('h3', '', 'Chat modes'));
+  const box = el('div');
+  box.appendChild(el('div', 'note', 'Reading…'));
+  panelEl.appendChild(box);
+  const source = panelSource;
+  let j = {};
+  try {
+    const r = await fetch('/api/act/twitch/modes?source=' + encodeURIComponent(source), { cache: 'no-store', headers: { 'x-dock-token': token || '' } });
+    j = await r.json().catch(() => ({}));
+    if (!r.ok && !j.error) j.error = 'HTTP ' + r.status;
+  } catch (e) { j = { error: 'no connection to the server' }; }
+  if (!panelOpen || panelSource !== source) return;
+  box.textContent = '';
+  if (!j.modes) {
+    const why = j.result ? (j.result.reason || j.result.code) : j.error;
+    box.appendChild(el('div', 'note', `Couldn't read them — ${why}`));
+    return;
+  }
+  const m = j.modes;
+  const change = async (key, value) => {
+    const line = await panelAct('modes', { modes: A.modesChange(key, value) });
+    if (!line || line.cls !== 'ok') rebuildModes();
+  };
+  const pick = (label, list, current, unit, key) => {
+    const row = el('div', 'row');
+    row.appendChild(el('span', '', label));
+    const sel = el('select');
+    for (const [v, t] of A.choices(list, current, unit)) sel.appendChild(new Option(t, String(v)));
+    sel.value = String(current);
+    sel.onchange = () => change(key, sel.value);
+    row.appendChild(sel);
+    box.appendChild(row);
+  };
+  pick('Slow mode', A.SLOW, m.slow, 's', 'slow');
+  pick('Followers only', A.FOLLOWERS, m.followers, 'min', 'followers');
+  const row = el('div', 'row');
+  for (const [key, label] of [['subs', 'Subs only'], ['emoteOnly', 'Emote only'], ['unique', 'Unique']]) {
+    const tog = el('label', 'tog');
+    const cb = el('input');
+    cb.type = 'checkbox';
+    cb.checked = !!m[key];
+    cb.onchange = () => change(key, cb.checked);
+    tog.append(cb, label);
+    row.appendChild(tog);
+  }
+  box.appendChild(row);
+}
+// rebuildModes redraws the whole panel: simplest way to put the modes back
+// in their place after a refusal, re-read from Twitch.
+function rebuildModes() {
+  const keep = pstateEl && pstateEl.cloneNode(true);
+  openPanel();
+  if (keep && pstateEl) { pstateEl.replaceWith(keep); pstateEl = keep; }
 }
 
 textEl.addEventListener('input', renderPicker);

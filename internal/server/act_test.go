@@ -33,6 +33,18 @@ type fakeModerator struct {
 	got    []Action
 	answer func(Action) (SendResult, error)
 	status ActionStatus
+	modes  func(Subject) (ChatModes, SendResult, error)
+	read   []Subject
+}
+
+func (f *fakeModerator) ReadModes(_ context.Context, sub Subject) (ChatModes, SendResult, error) {
+	f.mu.Lock()
+	f.read = append(f.read, sub)
+	f.mu.Unlock()
+	if f.modes != nil {
+		return f.modes(sub)
+	}
+	return ChatModes{Slow: 30, Followers: -1, EmoteOnly: true}, SendResult{OK: true}, nil
 }
 
 func (f *fakeModerator) Act(_ context.Context, a Action) (SendResult, error) {
@@ -442,5 +454,43 @@ func TestActStateShowsAPendingRaid(t *testing.T) {
 	}
 	if _, ok := out["youtube"].(map[string]any)["raid"]; ok {
 		t.Error("youtube has a raid key")
+	}
+}
+
+// A Twitch source's chat settings, behind the gate and the opt-in; a source
+// that isn't one of yours, or a platform's refusal, says so.
+func TestReadModes(t *testing.T) {
+	tok := map[string]string{"X-Dock-Token": "tok-123"}
+	r := newActRig()
+	if code, out := r.do(http.MethodGet, "/api/act/twitch/modes?source=tw1", tok, ""); code != 403 || out["code"] != "actions_off" {
+		t.Errorf("off: %d %v", code, out)
+	}
+	if code, out := r.do(http.MethodGet, "/api/act/twitch/modes?source=tw1", map[string]string{}, ""); code != 403 || out["code"] != "no_token" {
+		t.Errorf("no token: %d %v", code, out)
+	}
+	r = newActRig("twitch")
+	code, out := r.do(http.MethodGet, "/api/act/twitch/modes?source=tw2", tok, "")
+	want := map[string]any{"modes": map[string]any{"slow": float64(30), "followers": float64(-1), "subs": false, "emoteOnly": true, "unique": false}}
+	if code != 200 || !reflect.DeepEqual(out, want) {
+		t.Errorf("read: %d %v", code, out)
+	}
+	if got := r.mods["twitch"].read; len(got) != 1 || got[0] != (Subject{Source: "tw2", Channel: "partner"}) {
+		t.Errorf("asked about %+v", got)
+	}
+	for _, src := range []string{"", "yt1", "nope"} {
+		if code, out := r.do(http.MethodGet, "/api/act/twitch/modes?source="+src, tok, ""); code != 400 || out["code"] != "bad_request" {
+			t.Errorf("source %q: %d %v", src, code, out)
+		}
+	}
+	r.mods["twitch"].modes = func(Subject) (ChatModes, SendResult, error) {
+		return ChatModes{}, SendResult{Code: "rate_limited", Reason: "Twitch rate limit hit — holding off.", RetryAfter: 9}, nil
+	}
+	code, out = r.do(http.MethodGet, "/api/act/twitch/modes?source=tw1", tok, "")
+	if code != 200 || out["result"].(map[string]any)["code"] != "rate_limited" || out["modes"] != nil {
+		t.Errorf("refused: %d %v", code, out)
+	}
+	r.mods["twitch"].modes = func(Subject) (ChatModes, SendResult, error) { panic("boom") }
+	if code, out := r.do(http.MethodGet, "/api/act/twitch/modes?source=tw1", tok, ""); code != 200 || out["result"].(map[string]any)["code"] != "error" {
+		t.Errorf("panic: %d %v", code, out)
 	}
 }
