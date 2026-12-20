@@ -101,3 +101,59 @@ test('a rate limit holds the platform\'s items until Twitch says; a cooldown doe
   assert.equal(A.holdUntil({ result: { ok: true } }, 1000), 0);
   assert.equal(A.holdUntil({ error: 'x' }, 1000), 0);
 });
+
+// ---------- the channel panel ----------
+const srcs = [{ id: 'aaaa1111', label: '#examplechannel' }, { id: 'bbbb2222', label: '#partner' }];
+
+test('the channel panel: none while Twitch actions are off; a note when it can\'t act', () => {
+  assert.equal(A.panelFor(acts({ enabled: false }), srcs, 'aaaa1111'), null);
+  assert.equal(A.panelFor(acts({ actions: [] }), srcs, 'aaaa1111'), null);
+  assert.equal(A.panelFor(null, srcs, 'aaaa1111'), null);
+  assert.deepEqual(A.panelFor(acts({ signedIn: false }), srcs), { note: 'Not signed in to Twitch.', setup: true });
+  assert.deepEqual(A.panelFor(acts({ missing: ['channel:manage:raids'] }), srcs), { note: 'Twitch needs more permissions for channel actions.', setup: true });
+});
+
+test('the channel panel starts on the reply target, and offers what the build has', () => {
+  const p = A.panelFor(acts(), srcs, 'bbbb2222');
+  assert.equal(p.source, 'bbbb2222');
+  assert.deepEqual([p.modes, p.clear, p.shoutout, p.announce, p.raid, p.raidCancel], [true, true, true, true, true, true]);
+  assert.equal(A.panelFor(acts(), srcs, 'gone').source, 'aaaa1111');
+  const raidOnly = A.panelFor(acts(), [], null);
+  assert.equal(raidOnly.note, 'Add a Twitch chat in the panel first.');
+  assert.deepEqual([raidOnly.modes, raidOnly.announce, raidOnly.raid], [false, false, true]);
+  assert.deepEqual([A.panelFor(acts({ actions: ['raid'] }), srcs, 'aaaa1111').modes], [false]);
+});
+
+test('each panel control sends the source and only what it needs', () => {
+  assert.deepEqual(A.channelRequest('modes', 'aaaa1111', { modes: A.modesChange('slow', '30') }), { path: '/api/act/twitch/modes', body: { source: 'aaaa1111', slow: 30 } });
+  assert.deepEqual(A.modesChange('followers', '-1'), { followers: -1 });
+  assert.deepEqual(A.modesChange('emoteOnly', true), { emoteOnly: true });
+  assert.deepEqual(A.channelRequest('clear-chat', 'aaaa1111'), { path: '/api/act/twitch/clear-chat', body: { source: 'aaaa1111' } });
+  assert.deepEqual(A.channelRequest('raid', 'aaaa1111', { to: ' @Friend_1 ' }), { path: '/api/act/twitch/raid', body: { to: 'Friend_1' } });
+  assert.deepEqual(A.channelRequest('raid-cancel', 'aaaa1111'), { path: '/api/act/twitch/raid-cancel', body: {} });
+  assert.deepEqual(A.channelRequest('shoutout', 'aaaa1111', { to: 'friend' }), { path: '/api/act/twitch/shoutout', body: { source: 'aaaa1111', to: 'friend' } });
+  assert.deepEqual(A.channelRequest('shoutout', 'aaaa1111', { to: 'two words' }), { error: 'two words isn\'t a Twitch name.' });
+  assert.deepEqual(A.channelRequest('raid', 'aaaa1111', { to: '' }), { error: 'Type a Twitch name first.' });
+  assert.deepEqual(A.channelRequest('announce', 'aaaa1111', { text: ' Raffle at 9 ', color: 'purple' }), { path: '/api/act/twitch/announce', body: { source: 'aaaa1111', text: 'Raffle at 9', color: 'purple' } });
+  assert.deepEqual(A.channelRequest('announce', 'aaaa1111', { text: 'hi', color: 'primary' }).body, { source: 'aaaa1111', text: 'hi' });
+  assert.deepEqual(A.channelRequest('announce', 'aaaa1111', { text: '  ' }), { error: 'Type the announcement first.' });
+  assert.deepEqual(A.channelRequest('announce', 'aaaa1111', { text: 'x'.repeat(501) }), { error: 'Announcements are 500 characters at most.' });
+});
+
+test('a setting Twitch has that the list doesn\'t is still shown', () => {
+  assert.deepEqual(A.choices(A.SLOW, 30, 's'), A.SLOW);
+  const odd = A.choices(A.SLOW, 45, 's');
+  assert.deepEqual(odd.find(([v]) => v === 45), [45, '45 s']);
+  assert.deepEqual(odd.map(([v]) => v), [0, 3, 5, 10, 20, 30, 45, 60, 120]);
+});
+
+test('the raid countdown runs from Twitch\'s start time and stops at zero', () => {
+  const started = Date.parse('2026-12-20T10:00:00Z');
+  const raid = { to: 'friend', startedAt: '2026-12-20T10:00:00Z' };
+  assert.equal(A.raidLeft(raid, started), 90);
+  assert.equal(A.raidLeft(raid, started + 25500), 65);
+  assert.equal(A.raidLeft(raid, started + 200000), 0);
+  assert.equal(A.raidLeft(null, started), null);
+  assert.equal(A.clock(65), '1:05');
+  assert.equal(A.resultLine('twitch', { name: 'raid' }, 'friend', 200, { result: { ok: true } }).text, 'Twitch: raiding friend — Twitch sends it in about 90 seconds');
+});

@@ -25,6 +25,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"strings"
 	"time"
@@ -248,6 +249,78 @@ func (s *Sender) pendingRaid() *server.Raid {
 	}
 	r := s.raid.raid
 	return &r
+}
+
+// ReadModes is a channel's chat settings, through Get Chat Settings. Without
+// moderator_id it answers the settings anyone can see, which are all the
+// dock shows, so it needs no scope beyond the sign-in.
+//
+//	https://dev.twitch.tv/docs/api/reference/#get-chat-settings
+func (s *Sender) ReadModes(ctx context.Context, sub server.Subject) (server.ChatModes, server.SendResult, error) {
+	var none server.ChatModes
+	if _, ok := s.signedInUser(); !ok {
+		return none, s.notSignedIn(), nil
+	}
+	s.mu.Lock()
+	if s.now() < s.blockedUntil {
+		r := s.blocked()
+		s.mu.Unlock()
+		return none, r, nil
+	}
+	s.mu.Unlock()
+	room := sub.RoomID
+	if room == "" {
+		id, res, err := s.userID(ctx, sub.Channel)
+		if res != nil || err != nil {
+			return none, deref(res), s.signedOutIsAnAnswer(err)
+		}
+		room = id
+	}
+	r, err := s.helix(ctx, http.MethodGet, "/helix/chat/settings?broadcaster_id="+oauth.EncodeURIComponent(room), nil)
+	if errors.Is(err, oauth.ErrSignedOut) {
+		return none, s.notSignedIn(), nil
+	}
+	if err != nil {
+		return none, server.SendResult{}, err
+	}
+	if r.Status != http.StatusOK {
+		res, err := s.modAnswer(r, http.StatusOK, server.Action{Name: "modes"}, sub)
+		if res.OK {
+			res = failure("failed", fmt.Sprintf("Twitch answered HTTP %d.", r.Status))
+		}
+		return none, res, err
+	}
+	d := first(r.JSON)
+	m := server.ChatModes{
+		Subs:      jsjson.Truthy(get(d, "subscriber_mode")),
+		EmoteOnly: jsjson.Truthy(get(d, "emote_mode")),
+		Unique:    jsjson.Truthy(get(d, "unique_chat_mode")),
+		Followers: -1,
+	}
+	if jsjson.Truthy(get(d, "slow_mode")) {
+		m.Slow = wholeOr(get(d, "slow_mode_wait_time"), 0)
+	}
+	if jsjson.Truthy(get(d, "follower_mode")) {
+		m.Followers = wholeOr(get(d, "follower_mode_duration"), 0)
+	}
+	return m, server.SendResult{OK: true}, nil
+}
+
+// wholeOr is a JSON number as an int, or def when it isn't one.
+func wholeOr(v any, def int) int {
+	f, ok := v.(float64)
+	if !ok || math.IsNaN(f) || math.IsInf(f, 0) {
+		return def
+	}
+	return int(f)
+}
+
+// signedOutIsAnAnswer drops ErrSignedOut: the caller has already said so.
+func (s *Sender) signedOutIsAnAnswer(err error) error {
+	if errors.Is(err, oauth.ErrSignedOut) {
+		return nil
+	}
+	return err
 }
 
 // modesBody is Update Chat Settings' body: only what's changing.

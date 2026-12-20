@@ -95,6 +95,11 @@
       case 'unban': return `${who} unbanned`;
       case 'warn': return `${who} warned`;
       case 'shoutout': return `shouted out ${who}`;
+      case 'raid': return `raiding ${who} — Twitch sends it in about 90 seconds`;
+      case 'raid-cancel': return 'raid cancelled';
+      case 'announce': return 'announcement posted';
+      case 'clear-chat': return 'chat cleared';
+      case 'modes': return 'chat settings changed';
       default: return 'done';
     }
   }
@@ -132,5 +137,96 @@
     return now + Math.ceil(r.retryAfter) * 1000;
   }
 
-  return { LABEL, TIMEOUTS, ON_MESSAGE, confirms, menuFor, confirmText, request, done, resultLine, holdUntil };
+  // ---------- the channel panel (Twitch) ----------
+  // Chat modes, clear chat, raid, shoutout by name and announcements: things
+  // about a channel, not a message, so they live in one panel in the dock's
+  // header rather than on a line.
+
+  const SLOW = [[0, 'Off'], [3, '3 s'], [5, '5 s'], [10, '10 s'], [20, '20 s'], [30, '30 s'], [60, '1 min'], [120, '2 min']];
+  const FOLLOWERS = [[-1, 'Off'], [0, 'Any follower'], [10, '10 min'], [30, '30 min'], [60, '1 hour'], [1440, '1 day'],
+    [10080, '1 week'], [43200, '1 month'], [129600, '3 months']];
+  const COLORS = ['primary', 'blue', 'green', 'orange', 'purple'];
+  const LOGIN = /^[A-Za-z0-9_]{1,25}$/;
+  const RAID_SECONDS = 90;
+
+  // choices is a select's options, with the current value added when Twitch
+  // has one the list doesn't (set from Twitch itself, say).
+  function choices(list, current, unit) {
+    if (current == null || list.some(([v]) => v === current)) return list.slice();
+    return list.concat([[current, `${current} ${unit}`]]).sort((a, b) => a[0] - b[0]);
+  }
+
+  // panelFor is what the channel panel offers, or null when there's no
+  // panel: Twitch actions off, or nothing built.
+  //   sources  the dock session's Twitch choices, [{id, label}]
+  //   target   the reply target's source ID, the panel's first pick
+  function panelFor(acts, sources, target) {
+    const st = acts && acts.twitch;
+    if (!st || !st.enabled || !st.actions || !st.actions.length) return null;
+    if (!st.signedIn) return { note: 'Not signed in to Twitch.', setup: true };
+    if (st.missing && st.missing.length) return { note: 'Twitch needs more permissions for channel actions.', setup: true };
+    const has = n => st.actions.includes(n);
+    const list = sources || [];
+    const source = list.some(c => c.id === target) ? target : (list[0] && list[0].id) || '';
+    return {
+      note: list.length ? '' : 'Add a Twitch chat in the panel first.',
+      sources: list, source,
+      modes: has('modes') && !!source, clear: has('clear-chat') && !!source,
+      shoutout: has('shoutout') && !!source, announce: has('announce') && !!source,
+      raid: has('raid'), raidCancel: has('raid-cancel'),
+    };
+  }
+
+  // channelRequest is what a panel control sends, or {error} when it can't
+  // go yet. The raid needs no source: it always leaves your own channel.
+  function channelRequest(name, source, input) {
+    const v = input || {};
+    const path = `/api/act/twitch/${name}`;
+    switch (name) {
+      case 'modes': return { path, body: Object.assign({ source }, v.modes) };
+      case 'clear-chat': return { path, body: { source } };
+      case 'raid-cancel': return { path, body: {} };
+      case 'raid':
+      case 'shoutout': {
+        const to = (v.to || '').trim().replace(/^@/, '');
+        if (!LOGIN.test(to)) return { error: to ? `${to} isn't a Twitch name.` : 'Type a Twitch name first.' };
+        return { path, body: name === 'raid' ? { to } : { source, to } };
+      }
+      case 'announce': {
+        const text = (v.text || '').trim();
+        if (!text) return { error: 'Type the announcement first.' };
+        if (Array.from(text).length > 500) return { error: 'Announcements are 500 characters at most.' };
+        const body = { source, text };
+        if (v.color && v.color !== 'primary') body.color = v.color;
+        return { path, body };
+      }
+    }
+    return { error: `No such control: ${name}` };
+  }
+
+  // modesChange is the one setting a control changes, as Modes takes it.
+  function modesChange(key, value) {
+    switch (key) {
+      case 'slow': case 'followers': return { [key]: Number(value) };
+      case 'subs': case 'emoteOnly': case 'unique': return { [key]: !!value };
+    }
+    return {};
+  }
+
+  // raidLeft is the seconds left on Twitch's raid countdown, or null with
+  // no raid. It's an estimate: Twitch says nothing when the raid goes out.
+  function raidLeft(raid, now) {
+    if (!raid || !raid.startedAt) return null;
+    const started = Date.parse(raid.startedAt);
+    if (Number.isNaN(started)) return null;
+    return Math.max(0, Math.ceil(RAID_SECONDS - (now - started) / 1000));
+  }
+  function clock(seconds) {
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  }
+
+  return {
+    LABEL, TIMEOUTS, ON_MESSAGE, confirms, menuFor, confirmText, request, done, resultLine, holdUntil,
+    SLOW, FOLLOWERS, COLORS, RAID_SECONDS, choices, panelFor, channelRequest, modesChange, raidLeft, clock,
+  };
 });

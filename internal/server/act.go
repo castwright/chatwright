@@ -142,6 +142,8 @@ func (s *Server) actRoutes(w http.ResponseWriter, r *http.Request) bool {
 		}
 	case r.URL.Path == "/api/act/settings" && r.Method == http.MethodPost:
 		s.actSettings(w, r)
+	case r.URL.Path == modesPath && r.Method == http.MethodGet:
+		s.readModes(w, r)
 	case r.Method == http.MethodPost && actPath.MatchString(r.URL.Path):
 		m := actPath.FindStringSubmatch(r.URL.Path)
 		s.act(w, r, m[1], m[2])
