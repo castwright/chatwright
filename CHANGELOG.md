@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.0](https://github.com/castwright/duplexchat/compare/v1.18.0...v1.19.0) (2026-12-20)
+
+
+### Features
+
+* **dock:** a channel actions menu on each message, and the /setup switch for it ([cc6fe6b](https://github.com/castwright/duplexchat/commit/cc6fe6b64eeb4a344f219aa064d774059362021f))
+
 ## [1.18.0](https://github.com/castwright/duplexchat/compare/v1.17.0...v1.18.0) (2026-12-20)
 
 
