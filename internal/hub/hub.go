@@ -84,6 +84,7 @@ type Hub struct {
 	history []Msg
 	sources any
 	viewers any
+	raid    any // a raid counting down (#109), or nil
 	clients map[*client]struct{}
 	n       atomic.Int32
 
@@ -306,6 +307,20 @@ func (h *Hub) Theme(kind, name string) {
 	})
 }
 
+// Raid tells the pages a raid is counting down (r), or isn't any more
+// (nil), and keeps it for pages that connect later: the overlay and the dock
+// show the countdown. It goes to pages only; the Castwright adapter has no
+// such frame. With no raid, hello is what it always was.
+func (h *Hub) Raid(r any) {
+	h.do(func() {
+		h.raid = r
+		h.sendClients(sse(frame(struct {
+			Type string `json:"type"`
+			Raid any    `json:"raid"`
+		}{"raid", r})))
+	})
+}
+
 // Notify sends v to listeners only: never kept, never on a page. It's how
 // a reader's typed events reach the Castwright adapter without changing
 // what the overlay gets.
@@ -383,7 +398,8 @@ func (h *Hub) hello() []byte {
 		History []json.RawMessage `json:"history"`
 		Sources any               `json:"sources"`
 		Viewers any               `json:"viewers"`
-	}{"hello", hist, h.sources, h.viewers}))
+		Raid    any               `json:"raid,omitempty"`
+	}{"hello", hist, h.sources, h.viewers, h.raid}))
 }
 
 // ServeHTTP is GET /events.

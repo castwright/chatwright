@@ -447,9 +447,9 @@ func TestActStateListsOnlyBuiltActions(t *testing.T) {
 // none, there's no raid key at all.
 func TestActStateShowsAPendingRaid(t *testing.T) {
 	r := newActRig("twitch")
-	r.mods["twitch"].status = ActionStatus{SignedIn: true, Raid: &Raid{To: "friend", StartedAt: "2026-12-20T10:00:00Z"}}
+	r.mods["twitch"].status = ActionStatus{SignedIn: true, Raid: &Raid{To: "friend", StartedAt: "2026-12-20T10:00:00Z", EndsAt: "2026-12-20T10:01:30Z"}}
 	_, out := r.do(http.MethodGet, "/api/act/state", map[string]string{"X-Dock-Token": "tok-123"}, "")
-	if got := out["twitch"].(map[string]any)["raid"]; !reflect.DeepEqual(got, map[string]any{"to": "friend", "startedAt": "2026-12-20T10:00:00Z"}) {
+	if got := out["twitch"].(map[string]any)["raid"]; !reflect.DeepEqual(got, map[string]any{"to": "friend", "startedAt": "2026-12-20T10:00:00Z", "endsAt": "2026-12-20T10:01:30Z"}) {
 		t.Errorf("raid %v", got)
 	}
 	if _, ok := out["youtube"].(map[string]any)["raid"]; ok {

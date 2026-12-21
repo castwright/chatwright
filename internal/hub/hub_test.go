@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -418,6 +419,48 @@ func TestThemeGoesToPagesOnly(t *testing.T) {
 	if f := s.next(); f["type"] != "theme" || f["kind"] != "overlay" || f["name"] != "minimal" {
 		t.Errorf("page frame = %v", f)
 	}
+	select {
+	case b := <-frames:
+		if !strings.Contains(string(b), `"type":"status"`) {
+			t.Errorf("listener got %s first, want the status frame", b)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("no listener frame")
+	}
+}
+
+// A raid's countdown (#109) goes to pages, not listeners, and a page that
+// connects mid-raid gets it in its hello; once it's over, hello is back to
+// what TestHelloKeyOrder pins.
+func TestRaidGoesToPagesAndHello(t *testing.T) {
+	h, srv := newHub(t, Options{})
+	s := open(t, srv)
+	s.next()
+	s.next()
+	frames, _, stop := h.Listen(4)
+	defer stop()
+	raid := map[string]any{"to": "friend", "startedAt": "2026-12-20T10:00:00Z", "endsAt": "2026-12-20T10:01:30Z"}
+	h.Raid(raid)
+	if f := s.next(); f["type"] != "raid" || !reflect.DeepEqual(f["raid"], raid) {
+		t.Errorf("page frame = %v", f)
+	}
+	late := open(t, srv)
+	late.next()
+	if hello := late.next(); !reflect.DeepEqual(hello["raid"], raid) {
+		t.Errorf("hello mid-raid = %v", hello)
+	}
+	h.Raid(nil)
+	if f := s.next(); f["type"] != "raid" || f["raid"] != nil {
+		t.Errorf("end frame = %v", f)
+	}
+	after := open(t, srv)
+	after.next()
+	if hello := after.next(); hello["type"] != "hello" {
+		t.Fatalf("not a hello: %v", hello)
+	} else if _, ok := hello["raid"]; ok {
+		t.Errorf("hello after the raid still has one: %v", hello)
+	}
+	h.Status([]any{})
 	select {
 	case b := <-frames:
 		if !strings.Contains(string(b), `"type":"status"`) {

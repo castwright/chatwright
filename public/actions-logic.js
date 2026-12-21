@@ -215,11 +215,21 @@
 
   // raidLeft is the seconds left on Twitch's raid countdown, or null with
   // no raid. It's an estimate: Twitch says nothing when the raid goes out.
+  // The server's endsAt wins; a start time alone means Twitch's 90 s.
   function raidLeft(raid, now) {
-    if (!raid || !raid.startedAt) return null;
-    const started = Date.parse(raid.startedAt);
-    if (Number.isNaN(started)) return null;
-    return Math.max(0, Math.ceil(RAID_SECONDS - (now - started) / 1000));
+    if (!raid) return null;
+    let ends = Date.parse(raid.endsAt || '');
+    if (Number.isNaN(ends)) ends = Date.parse(raid.startedAt || '') + RAID_SECONDS * 1000;
+    if (Number.isNaN(ends)) return null;
+    return Math.max(0, Math.ceil((ends - now) / 1000));
+  }
+
+  // raidBanner is what the overlay and the dock's bar show for a raid, or
+  // null once there's nothing to count down.
+  function raidBanner(raid, now) {
+    const left = raidLeft(raid, now);
+    if (left == null || left <= 0 || !raid.to) return null;
+    return { to: raid.to, left, clock: clock(left), text: `Raiding ${raid.to} · ${clock(left)}` };
   }
   function clock(seconds) {
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -227,6 +237,6 @@
 
   return {
     LABEL, TIMEOUTS, ON_MESSAGE, confirms, menuFor, confirmText, request, done, resultLine, holdUntil,
-    SLOW, FOLLOWERS, COLORS, RAID_SECONDS, choices, panelFor, channelRequest, modesChange, raidLeft, clock,
+    SLOW, FOLLOWERS, COLORS, RAID_SECONDS, choices, panelFor, channelRequest, modesChange, raidLeft, raidBanner, clock,
   };
 });

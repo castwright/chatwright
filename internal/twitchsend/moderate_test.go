@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"sync"
 	"testing"
 	"time"
 
@@ -244,7 +245,13 @@ func TestChannelActionRequests(t *testing.T) {
 // cancelled, once the countdown would have run out, or on signing out.
 func TestRaidCountdown(t *testing.T) {
 	f := newFake(t, 0)
-	r := makeSender(t, f)
+	var (
+		heardMu sync.Mutex
+		heard   []*server.Raid
+	)
+	r := makeSender(t, f, func(o *Options) {
+		o.RaidChanged = func(raid *server.Raid) { heardMu.Lock(); heard = append(heard, raid); heardMu.Unlock() }
+	})
 	s := r.sender
 	signInForActions(t, s)
 	raid := func() {
@@ -275,6 +282,27 @@ func TestRaidCountdown(t *testing.T) {
 	}
 	if got := s.ActionStatus().Raid; got != nil {
 		t.Errorf("raid shown after signing out: %+v", got)
+	}
+	// the overlay and the dock heard each start and end: start, cancel,
+	// start (ran out: nothing to say, the pages count down themselves),
+	// start, sign-out
+	heardMu.Lock()
+	defer heardMu.Unlock()
+	var shape []string
+	for _, h := range heard {
+		if h == nil {
+			shape = append(shape, "end")
+			continue
+		}
+		start, err1 := time.Parse(time.RFC3339, h.StartedAt)
+		end, err2 := time.Parse(time.RFC3339, h.EndsAt)
+		if h.To != "friend" || err1 != nil || err2 != nil || end.Sub(start) != raidCountdown {
+			t.Errorf("heard %+v", h)
+		}
+		shape = append(shape, "start")
+	}
+	if !reflect.DeepEqual(shape, []string{"start", "end", "start", "start", "end"}) {
+		t.Errorf("heard %v", shape)
 	}
 }
 

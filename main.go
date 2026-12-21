@@ -159,6 +159,14 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		EventKinds:   store.TwitchEvents,
 		// channel actions on: a sign-in asks for their permissions (#109)
 		ActionsWanted: func() bool { return store.ActionOn("twitch") },
+		// a raid's countdown, on the overlay and the dock (#109)
+		RaidChanged: func(r *server.Raid) {
+			if r == nil {
+				feed.Raid(nil)
+				return
+			}
+			feed.Raid(*r)
+		},
 	})
 	if sendLock.Held {
 		events = &twitchevents.Client{

@@ -284,7 +284,9 @@ at the top; it starts on your reply target.
   color or one of Twitch's four others.
 - **Raid** takes a name and a second press. It always goes from *your* channel — only a
   broadcaster can raid — whichever chat is picked. While Twitch counts it down, the button
-  turns into **Raid 1:12** and the panel has **Cancel raid**. Twitch sends it after about 90
+  turns into **Raid 1:12**, a bar above the reply box shows the countdown with **Cancel
+  raid**, and the overlay shows viewers a **Raiding name 1:12** banner (`?raid=0` on the
+  overlay URL hides it). Twitch sends it after about 90
   seconds, or sooner if you click *Raid Now* on Twitch.
 - **Clear chat** wipes every message in that Twitch channel, for everyone, and takes a second
   press. Not the same as the dock's own **Clear chat** button, which only clears the overlay

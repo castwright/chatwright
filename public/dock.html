@@ -152,6 +152,20 @@
   #panel .pstate { min-height: 16px; margin-top: 4px; font-size: 12px; color: var(--mut); overflow-wrap: anywhere; }
   #panel .pstate.ok { color: var(--ok); }
   #panel .pstate.bad { color: var(--err); }
+  /* a raid counting down: always in view above the reply box, with Cancel */
+  #raidbar {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+    background: var(--chip-on); border-top: 1px solid var(--tw); color: var(--ink);
+    font-size: 13px; font-weight: 700;
+  }
+  #raidbar[hidden] { display: none; }
+  #raidbar .rtext { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #raidbar .rleft { color: var(--acc); font-variant-numeric: tabular-nums; }
+  #raidbar button {
+    flex: none; background: var(--chip); color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
+    padding: 3px 10px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  #raidbar button:hover, #raidbar button:focus { border-color: var(--err); color: var(--err); outline: none; }
 </style>
 <link rel="stylesheet" id="theme" href="/theme/dock.css">
 </head>
@@ -166,6 +180,7 @@
   <div id="menu" role="menu" hidden></div>
   <div id="panel" role="dialog" aria-label="Twitch channel controls" hidden></div>
 </div>
+<div id="raidbar" role="status" hidden><span class="rtext">Raiding <span class="rto"></span> · <span class="rleft"></span></span><button type="button" id="raidcancel">Cancel raid</button></div>
 <form id="composer" autocomplete="off">
   <div id="picker">
     <button type="button" data-t="twitch">Twitch</button>
@@ -332,6 +347,7 @@ es.onmessage = e => {
   try { d = JSON.parse(e.data); } catch (err) { return; }
   switch (d.type) {
     case 'hello':
+      onRaidFrame(d.raid);
       removeWhere(() => true);
       for (const m of d.history || []) add(m, true);
       toBottom();
@@ -341,6 +357,7 @@ es.onmessage = e => {
     case 'removeAuthor': removeWhere(n => n.dataset.src === d.source && n.dataset.key === d.key); break;
     case 'clear': removeWhere(n => !d.source || n.dataset.src === d.source); break;
     case 'status': refreshSession(); break;
+    case 'raid': onRaidFrame(d.raid); break;
     case 'theme': if (TL.reloads('dock', THEME_PIN, d)) TL.apply(themeLink, 'dock', null, Date.now()); break;
   }
 };
@@ -757,7 +774,6 @@ let panelSource = null;
 let panelArmed = null;
 let panelArmTimer = null;
 let raidShown = '';         // which raid the panel's raid row is drawn for
-let raidReread = 0;
 let pstateEl = null;
 
 function panelInfo() {
@@ -765,16 +781,41 @@ function panelInfo() {
   const target = s && s.targetKey ? s.targetKey.split(':')[0] : null;
   return A.panelFor(acts, s ? s.choices : [], panelSource || target);
 }
-function raidNow() { return acts && acts.twitch && acts.twitch.raid; }
+// The feed says when a raid starts and ends; /api/act/state says it too,
+// every few seconds. The feed is quicker, so it wins until the next read.
+let feedRaid;               // undefined: the feed hasn't said
+function onRaidFrame(r) {
+  feedRaid = r || null;
+  if (acts && acts.twitch) acts.twitch.raid = r || undefined;
+  renderChan();
+}
+function raidNow() {
+  if (acts && acts.twitch && 'raid' in acts.twitch) return acts.twitch.raid || null;
+  return feedRaid || null;
+}
+const raidBar = document.getElementById('raidbar');
+function renderRaidBar() {
+  const b = token ? A.raidBanner(raidNow(), Date.now()) : null;
+  raidBar.hidden = !b;
+  if (!b) return;
+  raidBar.querySelector('.rto').textContent = b.to;
+  raidBar.querySelector('.rleft').textContent = b.clock;
+}
+document.getElementById('raidcancel').onclick = async () => {
+  const req = A.channelRequest('raid-cancel');
+  say([{ text: 'Twitch: …' }]);
+  const out = await actPost(req);
+  say([A.resultLine('twitch', { name: 'raid-cancel' }, '', out.status, out.j)]);
+  await refreshActs();
+};
 function renderChan() {
+  renderRaidBar();
   const st = acts && acts.twitch;
   chanBtn.hidden = !token || !(st && st.enabled && st.actions && st.actions.length);
-  const left = A.raidLeft(raidNow(), Date.now());
-  chanBtn.classList.toggle('raiding', left != null);
-  chanBtn.textContent = left != null ? `Raid ${A.clock(left)}` : 'Twitch ▾';
-  // Twitch's countdown is up: the server lets it go too, so read the state
-  // again (not more than every few seconds, in case the clocks differ)
-  if (left === 0 && Date.now() - raidReread > 3000) { raidReread = Date.now(); refreshActs(); }
+  // gone at zero: Twitch has sent it by then, and the server lets it go too
+  const b = A.raidBanner(raidNow(), Date.now());
+  chanBtn.classList.toggle('raiding', !!b);
+  chanBtn.textContent = b ? `Raid ${b.clock}` : 'Twitch ▾';
   if (panelOpen) renderRaid();
 }
 setInterval(() => { if (raidNow()) renderChan(); }, 1000);

@@ -256,6 +256,7 @@ Append them to the overlay URL, joined with `&`, for example
 | `viewersoffline=hide` | drop a platform's chip while it isn't live |
 | `viewersfmt=full` | never abbreviate — `12,345` instead of `12.3K` |
 | `events=follow,redemption` | show only these Twitch event lines; `events=none` hides them all. Chat, subs and raids always show. Default: every kind except ad breaks |
+| `raid=0` | hide the raid countdown — the "Raiding name 1:12" banner that shows while a raid started from the dock counts down |
 | `theme=minimal` | this overlay always uses that theme, whatever the panel says; `theme=default` for the built-in look. See [Themes](#themes) |
 
 **Twitch event lines** (follows, channel-point redemptions, hype trains

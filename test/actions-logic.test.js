@@ -157,3 +157,13 @@ test('the raid countdown runs from Twitch\'s start time and stops at zero', () =
   assert.equal(A.clock(65), '1:05');
   assert.equal(A.resultLine('twitch', { name: 'raid' }, 'friend', 200, { result: { ok: true } }).text, 'Twitch: raiding friend — Twitch sends it in about 90 seconds');
 });
+
+test('the raid banner counts to the server\'s endsAt and goes at zero', () => {
+  const now = Date.parse('2026-12-20T10:00:20Z');
+  const raid = { to: 'friend', startedAt: '2026-12-20T10:00:00Z', endsAt: '2026-12-20T10:01:00Z' };
+  assert.deepEqual(A.raidBanner(raid, now), { to: 'friend', left: 40, clock: '0:40', text: 'Raiding friend · 0:40' });
+  assert.equal(A.raidLeft({ to: 'friend', startedAt: '2026-12-20T10:00:00Z' }, now), 70);
+  assert.equal(A.raidBanner(raid, Date.parse('2026-12-20T10:01:00Z')), null);
+  assert.equal(A.raidBanner(null, now), null);
+  assert.equal(A.raidBanner({ to: 'friend', endsAt: 'garbage' }, now), null);
+});
