@@ -33,8 +33,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/hub"
-	"github.com/castwright/duplexchat/internal/jsjson"
+	"github.com/castwright/chatwright/internal/hub"
+	"github.com/castwright/chatwright/internal/jsjson"
 )
 
 const (

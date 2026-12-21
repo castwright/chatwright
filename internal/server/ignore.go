@@ -6,10 +6,10 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/chatwright/internal/app"
 )
 
-// Ignore is the panel's Ignored chatters card (duplexchat only; multichat
+// Ignore is the panel's Ignored chatters card (Chatwright only; multichat
 // has no such route).
 type Ignore interface {
 	Ignore() app.IgnoreList

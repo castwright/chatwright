@@ -20,9 +20,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/jsjson"
-	"github.com/castwright/duplexchat/internal/secrets"
-	"github.com/castwright/duplexchat/internal/targets"
+	"github.com/castwright/chatwright/internal/jsjson"
+	"github.com/castwright/chatwright/internal/secrets"
+	"github.com/castwright/chatwright/internal/targets"
 )
 
 const (

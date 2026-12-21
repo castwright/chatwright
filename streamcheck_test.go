@@ -59,12 +59,12 @@ func needShell(t *testing.T) {
 func TestStreamCheckVerify(t *testing.T) {
 	needShell(t)
 	dir := t.TempDir()
-	name := "duplexchat_9.9.9_linux_amd64"
+	name := "chatwright_9.9.9_linux_amd64"
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)
 	tw := tar.NewWriter(gz)
 	bin := []byte("#!/bin/sh\necho 9.9.9\n")
-	tw.WriteHeader(&tar.Header{Name: name + "/duplexchat", Mode: 0o755, Size: int64(len(bin))})
+	tw.WriteHeader(&tar.Header{Name: name + "/chatwright", Mode: 0o755, Size: int64(len(bin))})
 	tw.Write(bin)
 	tw.Close()
 	gz.Close()
@@ -143,7 +143,7 @@ func TestStreamCheckWatchAndReport(t *testing.T) {
 	port := strconv.Itoa(l.Addr().(*net.TCPAddr).Port)
 
 	// A stand-in process that stops after a few samples, so the watch ends
-	// on its own the way it does when duplexchat exits.
+	// on its own the way it does when Chatwright exits.
 	proc := exec.Command("sleep", "3")
 	if err := proc.Start(); err != nil {
 		t.Fatal(err)
@@ -152,7 +152,7 @@ func TestStreamCheckWatchAndReport(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "error.log"), []byte("one\ntwo\n"), 0o644)
 
 	out, code := streamCheck(t, dir, []string{
-		"DUPLEXCHAT_PID=" + strconv.Itoa(proc.Process.Pid), "STREAM_CHECK_INTERVAL=1",
+		"CHATWRIGHT_PID=" + strconv.Itoa(proc.Process.Pid), "STREAM_CHECK_INTERVAL=1",
 	}, "watch", "0", port)
 	if code != 0 {
 		t.Fatalf("watch: exit %d\n%s", code, out)

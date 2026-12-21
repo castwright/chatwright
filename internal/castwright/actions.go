@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/castwright/duplexchat/internal/server"
+	"github.com/castwright/chatwright/internal/server"
 )
 
 // Actions (#113): the dock's controls as plugin actions, for the desk's
@@ -19,7 +19,7 @@ import (
 // page gate (Origin, the dock token) isn't theirs to pass. The dock's own
 // sending checks all apply.
 
-// Controls is what the actions drive: duplexchat's server and app.
+// Controls is what the actions drive: Chatwright's server and app.
 type Controls interface {
 	Reply(ctx context.Context, r server.Reply) ([]string, []server.Outcome, *server.ReplyRefused)
 	Platforms() server.Platforms
@@ -42,7 +42,7 @@ func (e *Error) Error() string { return e.Message }
 // runAction runs one action and returns its result or its error.
 func runAction(ctx context.Context, c Controls, action string, params json.RawMessage) (any, *Error) {
 	if c == nil {
-		return nil, &Error{Code: 404, Message: "duplexchat offers no action called " + action}
+		return nil, &Error{Code: 404, Message: "Chatwright offers no action called " + action}
 	}
 	if len(params) == 0 || string(params) == "null" {
 		params = json.RawMessage("{}")
@@ -74,7 +74,7 @@ func runAction(ctx context.Context, c Controls, action string, params json.RawMe
 		}
 		return targetsView(c.Platforms()), nil
 	}
-	return nil, &Error{Code: 404, Message: "duplexchat offers no action called " + action}
+	return nil, &Error{Code: 404, Message: "Chatwright offers no action called " + action}
 }
 
 func platformOrBoth(p string) string {
@@ -144,7 +144,7 @@ func platformLabel(p string) string {
 func sendStatus(o server.Outcome) int {
 	switch o.Code {
 	case "sending_disabled", "not_signed_in", "no_target", "target_changed":
-		return 409 // duplexchat's state, not the request
+		return 409 // Chatwright's state, not the request
 	case "unavailable":
 		return 503
 	case "rate_limited":

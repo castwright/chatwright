@@ -7,8 +7,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/castwright/duplexchat/internal/app"
-	"github.com/castwright/duplexchat/internal/config"
+	"github.com/castwright/chatwright/internal/app"
+	"github.com/castwright/chatwright/internal/config"
 )
 
 type fakeIgnore struct{ list app.IgnoreList }

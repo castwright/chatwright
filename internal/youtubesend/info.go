@@ -24,9 +24,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/castwright/duplexchat/internal/jsjson"
-	"github.com/castwright/duplexchat/internal/oauth"
-	"github.com/castwright/duplexchat/internal/server"
+	"github.com/castwright/chatwright/internal/jsjson"
+	"github.com/castwright/chatwright/internal/oauth"
+	"github.com/castwright/chatwright/internal/server"
 )
 
 // liveBroadcasts.update: "snippet.title must be between 1 and 100

@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/app"
-	"github.com/castwright/duplexchat/internal/golden"
+	"github.com/castwright/chatwright/internal/app"
+	"github.com/castwright/chatwright/internal/golden"
 )
 
 // ru → en for multichat's status text; longest first.
@@ -240,7 +240,7 @@ func compareEvents(t *testing.T, got, want []event) {
 	}
 }
 
-// ourPollWait is the one place duplexchat waits differently from
+// ourPollWait is the one place Chatwright waits differently from
 // multichat on purpose (#194): a healthy poll waits PollEvery at most, where
 // multichat's lib/youtube.js clamped YouTube's hint to 1–8 s. Those waits are
 // the whole numbers 1000–8000 before a poll; back-off waits carry jitter

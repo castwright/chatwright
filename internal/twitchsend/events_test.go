@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/jsjson"
-	"github.com/castwright/duplexchat/internal/oauth"
+	"github.com/castwright/chatwright/internal/jsjson"
+	"github.com/castwright/chatwright/internal/oauth"
 )
 
 const (

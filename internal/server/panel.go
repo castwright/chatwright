@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/castwright/duplexchat/internal/sources"
+	"github.com/castwright/chatwright/internal/sources"
 )
 
 // Panel is what the control panel's buttons do.

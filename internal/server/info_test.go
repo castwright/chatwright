@@ -20,9 +20,9 @@ import (
 	"testing/fstest"
 	"unicode/utf8"
 
-	"github.com/castwright/duplexchat/internal/info"
-	"github.com/castwright/duplexchat/internal/jsjson"
-	"github.com/castwright/duplexchat/internal/targets"
+	"github.com/castwright/chatwright/internal/info"
+	"github.com/castwright/chatwright/internal/jsjson"
+	"github.com/castwright/chatwright/internal/targets"
 )
 
 // fakeInfo is helpers.js fakeInfoSender: signed in as example_user, keeps

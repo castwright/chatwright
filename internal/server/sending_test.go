@@ -16,7 +16,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/castwright/duplexchat/internal/targets"
+	"github.com/castwright/chatwright/internal/targets"
 )
 
 // fakeSender is helpers.js fakeSender: signed in as example_user, records

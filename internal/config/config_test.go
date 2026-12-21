@@ -82,19 +82,23 @@ func TestTruthy(t *testing.T) {
 }
 
 func TestAppDir(t *testing.T) {
-	exe := func() (string, error) { return filepath.FromSlash("/opt/duplexchat/duplexchat"), nil }
+	exe := func() (string, error) { return filepath.FromSlash("/opt/chatwright/chatwright"), nil }
 	env := map[string]string{}
 	getenv := func(k string) string { return env[k] }
-	if d, _ := AppDir(getenv, exe); d != filepath.FromSlash("/opt/duplexchat") {
+	if d, _ := AppDir(getenv, exe); d != filepath.FromSlash("/opt/chatwright") {
 		t.Errorf("default = %q", d)
 	}
 	env["MULTICHAT_DIR"] = "/old"
 	if d, _ := AppDir(getenv, exe); d != "/old" {
 		t.Errorf("MULTICHAT_DIR = %q", d)
 	}
-	env["DUPLEXCHAT_DIR"] = "/new"
+	env["DUPLEXCHAT_DIR"] = "/older-name"
+	if d, _ := AppDir(getenv, exe); d != "/older-name" {
+		t.Errorf("DUPLEXCHAT_DIR over MULTICHAT_DIR = %q", d)
+	}
+	env["CHATWRIGHT_DIR"] = "/new"
 	if d, _ := AppDir(getenv, exe); d != "/new" {
-		t.Errorf("DUPLEXCHAT_DIR first = %q", d)
+		t.Errorf("CHATWRIGHT_DIR first = %q", d)
 	}
 	if _, err := AppDir(func(string) string { return "" }, func() (string, error) { return "", errors.New("no") }); err == nil {
 		t.Error("want the executable lookup's error")
@@ -179,7 +183,7 @@ func TestIgnoreLoadAndSave(t *testing.T) {
 	}
 }
 
-// #171: themes is a duplexchat key, read and written like ignore.
+// #171: themes is a Chatwright key, read and written like ignore.
 func TestThemeChoices(t *testing.T) {
 	for _, tc := range []struct {
 		in   any

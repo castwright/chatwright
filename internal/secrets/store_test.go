@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/jsjson"
+	"github.com/castwright/chatwright/internal/jsjson"
 )
 
 func tmp(t *testing.T) string {

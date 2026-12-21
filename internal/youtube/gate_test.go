@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/chatwright/internal/app"
 )
 
 // gate is a stand-in for Castwright's chat feed.

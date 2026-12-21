@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/castwright/castwrighttest"
+	"github.com/castwright/chatwright/internal/castwright/castwrighttest"
 )
 
 const pluginToken = "cw-test-token-never-printed-5f1d2c3b"
@@ -27,7 +27,7 @@ func startArgs(t *testing.T, dir string, args []string, env ...string) *instance
 	t.Helper()
 	a := &instance{dir: dir, out: &syncBuf{}}
 	a.cmd = exec.Command(binary, args...)
-	a.cmd.Env = append(append(append(os.Environ(), offline...), "DUPLEXCHAT_DIR="+dir), env...)
+	a.cmd.Env = append(append(append(os.Environ(), offline...), "CHATWRIGHT_DIR="+dir), env...)
 	a.cmd.Stdout, a.cmd.Stderr = a.out, a.out
 	if err := a.cmd.Start(); err != nil {
 		t.Fatal(err)
@@ -53,7 +53,7 @@ func writeConfig(t *testing.T, dir string, cfg map[string]any) {
 	}
 }
 
-// The engine starts duplexchat: it says hello with the port it really got,
+// The engine starts Chatwright: it says hello with the port it really got,
 // answers the health check, publishes the panel's test messages, and exits
 // within 2 s of plugin.shutdown. The token is never printed.
 func TestCastwrightManagedFromTheBinary(t *testing.T) {
@@ -67,7 +67,7 @@ func TestCastwrightManagedFromTheBinary(t *testing.T) {
 	tokenFile := filepath.Join(t.TempDir(), "token")
 	os.WriteFile(tokenFile, []byte(pluginToken), 0o600)
 	a := startArgs(t, dir, []string{"--castwright"},
-		"CASTWRIGHT_API="+engine.URL, "CASTWRIGHT_PLUGIN_TOKEN_FILE="+tokenFile, "CASTWRIGHT_PLUGIN_API=1", "CASTWRIGHT_PLUGIN_ID=duplexchat")
+		"CASTWRIGHT_API="+engine.URL, "CASTWRIGHT_PLUGIN_TOKEN_FILE="+tokenFile, "CASTWRIGHT_PLUGIN_API=1", "CASTWRIGHT_PLUGIN_ID=chatwright")
 	conn, ok := engine.WaitConnected(10 * time.Second)
 	if !ok {
 		t.Fatalf("no hello:\n%s", a.out.String())
@@ -78,7 +78,7 @@ func TestCastwrightManagedFromTheBinary(t *testing.T) {
 		BaseURL          string `json:"base_url"`
 	}
 	json.Unmarshal(hello.Params, &p)
-	if p.ID != "duplexchat" || p.Version != "0.0.0-dev" || p.API != "1" || p.BaseURL != fmt.Sprintf("http://127.0.0.1:%d", a.port) {
+	if p.ID != "chatwright" || p.Version != "0.0.0-dev" || p.API != "1" || p.BaseURL != fmt.Sprintf("http://127.0.0.1:%d", a.port) {
 		t.Errorf("hello = %s", hello.Params)
 	}
 	if code, _, body := a.get(t, "/healthz", ""); code != 200 || !strings.Contains(body, `"ok":true`) {
@@ -176,7 +176,7 @@ func TestCastwrightManagedFromTheBinary(t *testing.T) {
 }
 
 // Off by default: nothing about Castwright on a normal start. --castwright
-// without a token file says why it's off, and duplexchat runs anyway.
+// without a token file says why it's off, and Chatwright runs anyway.
 func TestCastwrightOffAndMisconfigured(t *testing.T) {
 	a := start(t, map[string]any{"port": freePort(t), "sources": []any{}})
 	time.Sleep(200 * time.Millisecond)
@@ -207,7 +207,7 @@ func TestCastwrightConformance(t *testing.T) {
 		t.Skip("built without Castwright mode")
 	}
 	// The plugin's folder, named for its id, as a release archive unpacks.
-	plugin := filepath.Join(t.TempDir(), "duplexchat")
+	plugin := filepath.Join(t.TempDir(), "chatwright")
 	if err := os.CopyFS(plugin, os.DirFS("castwright")); err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +221,7 @@ func TestCastwrightConformance(t *testing.T) {
 	cmd := exec.Command(fake, plugin, "--observe", "6", "--expect", "chat.publish=5")
 	// The plugin's config and the offline endpoints reach it through the
 	// fake, which passes on everything but CASTWRIGHT_*.
-	cmd.Env = append(append(os.Environ(), offline...), "DUPLEXCHAT_DIR="+plugin)
+	cmd.Env = append(append(os.Environ(), offline...), "CHATWRIGHT_DIR="+plugin)
 	out := &syncBuf{}
 	cmd.Stdout, cmd.Stderr = out, out
 	if err := cmd.Start(); err != nil {

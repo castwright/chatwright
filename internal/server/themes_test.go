@@ -10,7 +10,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/castwright/duplexchat/internal/config"
+	"github.com/castwright/chatwright/internal/config"
 )
 
 type fakeThemes struct {

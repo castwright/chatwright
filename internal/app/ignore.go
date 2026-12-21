@@ -1,7 +1,7 @@
 package app
 
 import (
-	"github.com/castwright/duplexchat/internal/config"
+	"github.com/castwright/chatwright/internal/config"
 )
 
 // IgnoreList is who's kept off the pages: the panel's Ignored chatters card.

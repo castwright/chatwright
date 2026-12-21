@@ -3,8 +3,8 @@ package youtube
 import (
 	"testing"
 
-	"github.com/castwright/duplexchat/internal/app"
-	"github.com/castwright/duplexchat/internal/hub"
+	"github.com/castwright/chatwright/internal/app"
+	"github.com/castwright/chatwright/internal/hub"
 )
 
 // A scraped message carries its InnerTube ID for channel actions (#109).

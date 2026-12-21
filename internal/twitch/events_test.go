@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/chatwright/internal/app"
 )
 
 // TestIRCEvents runs recorded IRC lines through the reader and checks the

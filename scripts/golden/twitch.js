@@ -53,7 +53,7 @@ function runSmall() {
 
 // Emote lists: the source's loaders against canned API responses. The map is
 // written sorted by name — within one service the source's order is the
-// response order, and across services it's a race (duplexchat fixes that
+// response order, and across services it's a race (Chatwright fixes that
 // order on purpose), so only membership and URLs are pinned here.
 async function runEmotes() {
   const api = JSON.parse(read('twitch/emote-api.json'));

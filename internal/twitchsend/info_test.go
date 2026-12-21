@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/jsjson"
-	"github.com/castwright/duplexchat/internal/server"
+	"github.com/castwright/chatwright/internal/jsjson"
+	"github.com/castwright/chatwright/internal/server"
 )
 
 const bothScopes = "user:write:chat " + InfoScope

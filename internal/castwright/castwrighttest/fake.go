@@ -1,4 +1,4 @@
-// Package castwrighttest is a fake Castwright engine for duplexchat's tests:
+// Package castwrighttest is a fake Castwright engine for Chatwright's tests:
 // the plugin side of the plugin API v1's /ws, on loopback, on wstest's
 // WebSocket server. Only tests import it.
 //
@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/ws/wstest"
+	"github.com/castwright/chatwright/internal/ws/wstest"
 )
 
 // Call is a call the plugin made.

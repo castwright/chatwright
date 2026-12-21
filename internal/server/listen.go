@@ -107,7 +107,7 @@ func LANOrigins(host any, port int) []string {
 // 127.0.0.1: that's where the streamer opens them.
 func Banner(port int, lan []string, notes []string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "duplexchat is running:\n")
+	fmt.Fprintf(&b, "Chatwright is running:\n")
 	fmt.Fprintf(&b, "  Control panel:     http://127.0.0.1:%d/\n", port)
 	fmt.Fprintf(&b, "  OBS overlay:       http://127.0.0.1:%d/overlay\n", port)
 	fmt.Fprintf(&b, "  Reply dock:        http://127.0.0.1:%d/dock\n", port)

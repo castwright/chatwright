@@ -9,9 +9,9 @@ import (
 	"unicode/utf16"
 	"unicode/utf8"
 
-	"github.com/castwright/duplexchat/internal/gate"
-	"github.com/castwright/duplexchat/internal/jsjson"
-	"github.com/castwright/duplexchat/internal/targets"
+	"github.com/castwright/chatwright/internal/gate"
+	"github.com/castwright/chatwright/internal/jsjson"
+	"github.com/castwright/chatwright/internal/targets"
 )
 
 // The dock's side of lib/sendapi.js at 29a9d2c: what each platform's

@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/golden"
-	"github.com/castwright/duplexchat/internal/jsjson"
-	"github.com/castwright/duplexchat/internal/secrets"
+	"github.com/castwright/chatwright/internal/golden"
+	"github.com/castwright/chatwright/internal/jsjson"
+	"github.com/castwright/chatwright/internal/secrets"
 )
 
 type sessionCase struct {

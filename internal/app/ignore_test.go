@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"github.com/castwright/duplexchat/internal/sources"
+	"github.com/castwright/chatwright/internal/sources"
 )
 
 func TestIgnoredChattersStayOffThePages(t *testing.T) {

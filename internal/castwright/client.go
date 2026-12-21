@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/ws"
+	"github.com/castwright/chatwright/internal/ws"
 )
 
 // Feed is the hub, as the adapter reads it.
@@ -25,11 +25,11 @@ type viewerFeed interface {
 	CurrentViewers() any
 }
 
-// Options are what the adapter needs from duplexchat.
+// Options are what the adapter needs from Chatwright.
 type Options struct {
 	Settings
 	Version string // the plugin version: PluginVersion(main's version)
-	BaseURL string // where duplexchat serves, http://127.0.0.1:<port>
+	BaseURL string // where Chatwright serves, http://127.0.0.1:<port>
 	Feed    Feed
 
 	// SourcePlatform is a source's platform by id, "" when it's unknown.
@@ -45,7 +45,7 @@ type Options struct {
 	// this copy a viewers provider (#112). May be nil.
 	WantCounts func()
 
-	// Shutdown stops duplexchat. Managed only: the engine asked it to stop,
+	// Shutdown stops Chatwright. Managed only: the engine asked it to stop,
 	// or the engine went away and didn't come back.
 	Shutdown func()
 
@@ -137,7 +137,7 @@ func backoff(attempt int) time.Duration {
 type shutdownError struct{ reason string }
 
 func (e *shutdownError) Error() string {
-	return "Castwright asked duplexchat to stop (" + e.reason + ")"
+	return "Castwright asked Chatwright to stop (" + e.reason + ")"
 }
 
 // helloError is a refused plugin.hello.
@@ -176,7 +176,7 @@ func (a *Adapter) run(ctx context.Context) {
 			lastProblem = ""
 		} else if err != nil {
 			if connected {
-				a.opts.Say("Castwright: lost the engine; duplexchat carries on and keeps trying.")
+				a.opts.Say("Castwright: lost the engine; Chatwright carries on and keeps trying.")
 			}
 			if msg := err.Error(); msg != lastProblem {
 				lastProblem = msg
@@ -358,7 +358,7 @@ func (a *Adapter) providingList() string {
 		}
 	}
 	if out == "" {
-		out = "nothing duplexchat reads"
+		out = "nothing Chatwright reads"
 	}
 	return out
 }
@@ -537,7 +537,7 @@ func (a *Adapter) action(ctx context.Context, conn *ws.Conn, data json.RawMessag
 	}
 	res := actionResult{CallID: c.CallID}
 	if !a.may("actions:provide", "") {
-		res.Error = &Error{Code: 403, Message: "duplexchat wasn't granted actions:provide"}
+		res.Error = &Error{Code: 403, Message: "Chatwright wasn't granted actions:provide"}
 	} else {
 		res.Result, res.Error = a.runSafely(ctx, c)
 	}
@@ -548,12 +548,12 @@ func (a *Adapter) action(ctx context.Context, conn *ws.Conn, data json.RawMessag
 }
 
 // runSafely runs an action; a panic is logged and answered as a 500, never
-// the end of duplexchat.
+// the end of Chatwright.
 func (a *Adapter) runSafely(ctx context.Context, c actionCall) (result any, failed *Error) {
 	defer func() {
 		if v := recover(); v != nil {
 			a.opts.Log("castwright:"+c.Action, v)
-			result, failed = nil, &Error{Code: 500, Message: "duplexchat failed to run " + c.Action}
+			result, failed = nil, &Error{Code: 500, Message: "Chatwright failed to run " + c.Action}
 		}
 	}()
 	return runAction(ctx, a.opts.Controls, c.Action, c.Params)

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/castwright/duplexchat/internal/config"
-	"github.com/castwright/duplexchat/internal/themes"
+	"github.com/castwright/chatwright/internal/config"
+	"github.com/castwright/chatwright/internal/themes"
 )
 
 // Themes is the saved theme choice per page (#171).

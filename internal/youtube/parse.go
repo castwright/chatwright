@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/chatwright/internal/app"
 )
 
 var videoIDREs = []*regexp.Regexp{

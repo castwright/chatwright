@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/chatwright/internal/app"
 )
 
 // lineEvent is a typed event and the chat line that shows it.

@@ -5,7 +5,7 @@
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.SetupLogic = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
-  // What each Twitch events permission lets duplexchat see.
+  // What each Twitch events permission lets Chatwright see.
   const EVENT_SCOPES = {
     'moderator:read:followers': 'see new follows',
     'channel:read:redemptions': 'see channel-point redemptions',
@@ -19,7 +19,7 @@
 
   function eventLine(s, how) { return `${s} — ${EVENT_SCOPES[s] || 'Twitch events'} on your own channel, ${how}`; }
 
-  // What each channel actions permission lets duplexchat do (#109).
+  // What each channel actions permission lets Chatwright do (#109).
   const ACTION_SCOPES = {
     'moderator:manage:banned_users': 'ban, time out and unban chatters',
     'moderator:manage:chat_messages': 'delete messages and clear chat',

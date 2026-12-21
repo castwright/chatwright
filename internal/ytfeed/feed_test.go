@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/app"
-	"github.com/castwright/duplexchat/internal/hub"
+	"github.com/castwright/chatwright/internal/app"
+	"github.com/castwright/chatwright/internal/hub"
 )
 
 // rig is a feed with a fake clock and one YouTube source on video V.

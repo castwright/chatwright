@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/castwright/castwrighttest"
-	"github.com/castwright/duplexchat/internal/hub"
+	"github.com/castwright/chatwright/internal/castwright/castwrighttest"
+	"github.com/castwright/chatwright/internal/hub"
 )
 
 const secret = "cw-plugin-token-do-not-print-0123456789"
@@ -217,7 +217,7 @@ func youtubeMsg(id string) hub.Msg {
 }
 
 // The hello carries the manifest's id, the build's version, API 1, the
-// address duplexchat serves on and what it offers; the token goes in the
+// address Chatwright serves on and what it offers; the token goes in the
 // Authorization header, nowhere else.
 func TestHello(t *testing.T) {
 	r := newRig(t, Attached, allChat, nil)
@@ -229,7 +229,7 @@ func TestHello(t *testing.T) {
 	var p map[string]any
 	json.Unmarshal(calls[0].Params, &p)
 	got, _ := json.Marshal(p)
-	want := `{"api":"1","base_url":"http://127.0.0.1:3131","id":"duplexchat","provides":{"docks":["dock"],"sources":["overlay"]},"version":"1.9.0"}`
+	want := `{"api":"1","base_url":"http://127.0.0.1:3131","id":"chatwright","provides":{"docks":["dock"],"sources":["overlay"]},"version":"1.9.0"}`
 	if string(got) != want {
 		t.Errorf("hello = %s\nwant    %s", got, want)
 	}
@@ -257,7 +257,7 @@ func TestPublishChat(t *testing.T) {
 	}
 }
 
-// Only the platforms the engine picked duplexchat for are published, and a
+// Only the platforms the engine picked Chatwright for are published, and a
 // plugin.providers change takes effect at once.
 func TestPublishOnlyForProvidedSlots(t *testing.T) {
 	r := newRig(t, Attached, []string{"chat.twitch"}, nil)
@@ -323,7 +323,7 @@ func TestPublishRemovals(t *testing.T) {
 	}
 }
 
-// The engine going away doesn't stop duplexchat: it reconnects and says
+// The engine going away doesn't stop Chatwright: it reconnects and says
 // hello again.
 func TestReconnects(t *testing.T) {
 	r := newRig(t, Attached, allChat, nil)
@@ -363,7 +363,7 @@ func TestRefusedHelloLoggedOnce(t *testing.T) {
 	r.connected()
 }
 
-// Managed: plugin.shutdown stops duplexchat.
+// Managed: plugin.shutdown stops Chatwright.
 func TestShutdownManaged(t *testing.T) {
 	r := newRig(t, Managed, allChat, nil)
 	c := r.connected()
@@ -384,7 +384,7 @@ func TestShutdownManaged(t *testing.T) {
 	}
 }
 
-// Attached: plugin.shutdown means the engine is going; duplexchat isn't.
+// Attached: plugin.shutdown means the engine is going; Chatwright isn't.
 // It carries on and connects again when the engine is back.
 func TestShutdownAttached(t *testing.T) {
 	r := newRig(t, Attached, allChat, nil)
@@ -398,7 +398,7 @@ func TestShutdownAttached(t *testing.T) {
 	}
 }
 
-// Managed, with the engine gone for good, duplexchat goes too.
+// Managed, with the engine gone for good, Chatwright goes too.
 func TestManagedGivesUp(t *testing.T) {
 	r := newRig(t, Managed, allChat, func(o *Options) { o.GiveUp = 300 * time.Millisecond })
 	r.connected()
@@ -422,7 +422,7 @@ func TestUnknownEventsAndActions(t *testing.T) {
 	if !ok {
 		t.Fatal("no plugin.action.result")
 	}
-	if got := string(call.Params); got != `{"call_id":"c-1","error":{"code":404,"message":"duplexchat offers no action called nope"}}` {
+	if got := string(call.Params); got != `{"call_id":"c-1","error":{"code":404,"message":"Chatwright offers no action called nope"}}` {
 		t.Errorf("result = %s", got)
 	}
 	r.expectPublish(func(i int) hub.Msg { return twitchMsg(fmt.Sprintf("tw-%d", i)) })

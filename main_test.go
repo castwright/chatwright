@@ -23,9 +23,9 @@ func TestEmbeddedPages(t *testing.T) {
 	}
 }
 
-// The README says the page titles name duplexchat; OBS and the browser show
+// The README says the page titles name Chatwright; OBS and the browser show
 // them, so a leftover multichat one is the first thing a user notices.
-func TestPageTitlesSayDuplexchat(t *testing.T) {
+func TestPageTitlesSayChatwright(t *testing.T) {
 	p := pages()
 	names, err := fs.Glob(p, "*.html")
 	if err != nil || len(names) == 0 {
@@ -38,8 +38,8 @@ func TestPageTitlesSayDuplexchat(t *testing.T) {
 		if m := title.FindSubmatch(b); m != nil {
 			got = string(m[1])
 		}
-		if !strings.HasPrefix(got, "duplexchat — ") {
-			t.Errorf("%s: title %q, want duplexchat — …", name, got)
+		if !strings.HasPrefix(got, "Chatwright — ") {
+			t.Errorf("%s: title %q, want Chatwright — …", name, got)
 		}
 	}
 }

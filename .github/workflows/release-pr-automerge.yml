@@ -10,7 +10,7 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [release-please--branches--main--components--duplexchat]
+    branches: [release-please--branches--main--components--chatwright]
 
 permissions:
   contents: read

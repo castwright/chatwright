@@ -26,7 +26,7 @@ func TestWindowsExecutableIcon(t *testing.T) {
 	}
 	for _, arch := range []string{"amd64", "arm64"} {
 		t.Run(arch, func(t *testing.T) {
-			exe := filepath.Join(t.TempDir(), "duplexchat.exe")
+			exe := filepath.Join(t.TempDir(), "chatwright.exe")
 			cmd := exec.Command("go", "build", "-trimpath", "-o", exe, ".")
 			cmd.Env = append(os.Environ(), "GOOS=windows", "GOARCH="+arch, "CGO_ENABLED=0")
 			if out, err := cmd.CombinedOutput(); err != nil {

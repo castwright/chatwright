@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<title>duplexchat — panel</title>
+<title>Chatwright — panel</title>
 <style>
   :root {
     --bg: #161310;
@@ -166,7 +166,7 @@
 <header>
   <img src="/favicon.svg" alt="">
   <div>
-    <div class="name">duplexchat</div>
+    <div class="name">Chatwright</div>
     <div class="sub">Two-way stream chat: one feed in, replies out</div>
   </div>
   <span id="conn">● no connection to the server</span>
@@ -279,11 +279,11 @@
     <li><b>How the chat looks</b> — all of it lives in <code>public/overlay.css</code> (when building from source); the variables are at the top of the file.</li>
     <li><b>Window mode</b> — start the program with <code>--window</code> and this panel opens in its own app window.</li>
     <li><b>Settings</b> — <code>config.json</code> next to the program: <code>port</code>, <code>host</code> (<code>127.0.0.1</code> — this computer only), the list of links. A YouTube channel link like <code>@channel/live</code> can go in before the stream starts — it’s picked up once you’re live.</li>
-    <li><b>Something wrong?</b> — look in <code>error.log</code> next to the program; issues go to <a href="https://github.com/castwright/duplexchat/issues" target="_blank" rel="noopener">github.com/castwright/duplexchat</a>.</li>
+    <li><b>Something wrong?</b> — look in <code>error.log</code> next to the program; issues go to <a href="https://github.com/castwright/chatwright/issues" target="_blank" rel="noopener">github.com/castwright/chatwright</a>.</li>
   </ul>
 </div>
 
-<footer>duplexchat <span id="ver"></span> · MIT</footer>
+<footer>Chatwright <span id="ver"></span> · MIT</footer>
 
 <script>
 'use strict';
@@ -397,7 +397,7 @@ async function write(path, opts = {}) {
   }
 }
 
-// Twitch events: a duplexchat card with its own route. A server without the
+// Twitch events: a Chatwright card with its own route. A server without the
 // route (404) leaves the card hidden.
 const EV_LABEL = { off: 'off', connecting: 'connecting…', live: 'on', offline: 'on, not running', error: 'error' };
 // The kinds, in the order the card lists them (internal/twitchsend
@@ -476,7 +476,7 @@ document.getElementById('evToggle').onclick = async () => {
   }
 };
 
-// Themes (#171): a duplexchat card with its own route. A server without the
+// Themes (#171): a Chatwright card with its own route. A server without the
 // route (404) leaves the card hidden.
 const thErr = document.getElementById('thErr');
 const TH_SELECT = { overlay: 'thOverlay', dock: 'thDock' };
@@ -531,7 +531,7 @@ for (const kind of Object.keys(TH_SELECT)) {
   document.getElementById(TH_SELECT[kind]).onchange = e => setTheme(kind, e.target.value);
 }
 
-// Ignored chatters: a duplexchat card with its own route. A server without
+// Ignored chatters: a Chatwright card with its own route. A server without
 // the route (404) leaves the card hidden.
 const COMMON_BOTS = ['nightbot', 'streamelements', 'streamlabs', 'moobot', 'fossabot', 'sery_bot', 'wizebot'];
 const igErr = document.getElementById('igErr');

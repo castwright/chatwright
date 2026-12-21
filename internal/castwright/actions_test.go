@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/hub"
-	"github.com/castwright/duplexchat/internal/server"
-	"github.com/castwright/duplexchat/internal/targets"
+	"github.com/castwright/chatwright/internal/hub"
+	"github.com/castwright/chatwright/internal/server"
+	"github.com/castwright/chatwright/internal/targets"
 )
 
 // fakeControls records what the actions asked for.
@@ -165,14 +165,14 @@ func TestChatClearAndTargets(t *testing.T) {
 	if got := run(t, f, "chat.target.set", `{"platform":"twitch"}`); !strings.HasPrefix(got, `{"error":{"code":400`) {
 		t.Errorf("set without a source: %s", got)
 	}
-	if got := run(t, f, "chat.nope", `{}`); got != `{"error":{"code":404,"message":"duplexchat offers no action called chat.nope"}}` {
+	if got := run(t, f, "chat.nope", `{}`); got != `{"error":{"code":404,"message":"Chatwright offers no action called chat.nope"}}` {
 		t.Errorf("unknown: %s", got)
 	}
 }
 
 // Round trips over the socket: the hello offers the actions, each call is
 // answered with its call_id, a refused send is an error, and a panic is a
-// 500 rather than the end of duplexchat.
+// 500 rather than the end of Chatwright.
 func TestActionsOverTheSocket(t *testing.T) {
 	f := &fakeControls{outcomes: map[string]server.Outcome{"youtube": {Code: "not_signed_in", Reason: "Not signed in to YouTube — open /setup."}}}
 	r := newRig(t, Attached, allChat, func(o *Options) { o.Controls = f })
@@ -210,7 +210,7 @@ func TestActionsOverTheSocket(t *testing.T) {
 	f.mu.Lock()
 	f.panicky = true
 	f.mu.Unlock()
-	if got := call("c-4", "chat.send", `{"platform":"twitch","text":"x"}`); got != `{"call_id":"c-4","error":{"code":500,"message":"duplexchat failed to run chat.send"}}` {
+	if got := call("c-4", "chat.send", `{"platform":"twitch","text":"x"}`); got != `{"call_id":"c-4","error":{"code":500,"message":"Chatwright failed to run chat.send"}}` {
 		t.Errorf("panic: %s", got)
 	}
 	r.expectPublish(func(i int) hub.Msg { return twitchMsg(fmt.Sprintf("tw-%d", i)) }) // still connected

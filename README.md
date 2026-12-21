@@ -1,22 +1,22 @@
-# duplexchat
+# Chatwright
 
-[![License: MIT](https://img.shields.io/github/license/castwright/duplexchat)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/castwright/duplexchat)](https://github.com/castwright/duplexchat/releases)
+[![License: MIT](https://img.shields.io/github/license/castwright/chatwright)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/castwright/chatwright)](https://github.com/castwright/chatwright/releases)
 [![Language: Go](https://img.shields.io/badge/language-Go-00ADD8?logo=go&logoColor=white)](https://go.dev/)
 
 Stream chat that goes both ways — read it on the overlay, answer it from the
-dock. duplexchat pulls chat from every platform it supports into one feed: a
+dock. Chatwright pulls chat from every platform it supports into one feed: a
 transparent overlay for OBS, a control panel, a dock you can reply from, and one
 form that sets the stream title, category and tags everywhere at once. Supported
 today: Twitch and YouTube. It runs on your own machine and talks only to the
 platforms you stream on.
 
-duplexchat runs on its own and with OBS. It's also the chat plugin for
+Chatwright runs on its own and with OBS. It's also the chat plugin for
 [Castwright](https://github.com/castwright/castwright) — see [With Castwright](#with-castwright).
 
 It's a Go port of [megarohas_multichat](https://github.com/IamMrCupp/megarohas_multichat):
 same pages, same `config.json`, same behaviour, as one small executable with
-nothing to install. If you run multichat today, duplexchat drops into the same
+nothing to install. If you run multichat today, Chatwright drops into the same
 folder and picks up where it left off — see [Coming from multichat](#coming-from-multichat).
 
 - Paste your stream links — messages from every platform show up in one chat
@@ -42,7 +42,7 @@ folder and picks up where it left off — see [Coming from multichat](#coming-fr
 
 ## Where this comes from
 
-duplexchat is a port of
+Chatwright is a port of
 [megarohas/megarohas_multichat](https://github.com/megarohas/megarohas_multichat)
 by megarohas. The chat reading, the overlay and the panel are their design.
 The reply dock, the stream info panel, the viewer bar and the loopback-only
@@ -53,22 +53,22 @@ megarohas's copyright notice is kept in [LICENSE](LICENSE).
 ## Running
 
 Grab the archive for your machine from
-[Releases](https://github.com/castwright/duplexchat/releases), unpack it, and run
+[Releases](https://github.com/castwright/chatwright/releases), unpack it, and run
 the executable. `config.json`, the `fonts` and `themes` folders and `error.log`
 appear next to it, and that's where your own `overlay.css` goes if you restyle
 the overlay.
 
 | System | Archive |
 |---|---|
-| Linux (x64 / ARM) | `duplexchat_<version>_linux_amd64.tar.gz` / `_linux_arm64.tar.gz` |
-| Windows (x64 / ARM) | `duplexchat_<version>_windows_amd64.zip` / `_windows_arm64.zip` |
-| macOS (Intel / Apple silicon) | `duplexchat_<version>_darwin_amd64.tar.gz` / `_darwin_arm64.tar.gz` |
+| Linux (x64 / ARM) | `chatwright_<version>_linux_amd64.tar.gz` / `_linux_arm64.tar.gz` |
+| Windows (x64 / ARM) | `chatwright_<version>_windows_amd64.zip` / `_windows_arm64.zip` |
+| macOS (Intel / Apple silicon) | `chatwright_<version>_darwin_amd64.tar.gz` / `_darwin_arm64.tar.gz` |
 
-- Linux / macOS: `./duplexchat`
-- Windows: `duplexchat.exe`
+- Linux / macOS: `./chatwright`
+- Windows: `chatwright.exe`
 - macOS builds after 0.23.3 are signed with a Developer ID and notarized by Apple,
   so they run without a Gatekeeper prompt. 0.23.3 and older aren't: clear the
-  quarantine flag once with `xattr -d com.apple.quarantine duplexchat`.
+  quarantine flag once with `xattr -d com.apple.quarantine chatwright`.
 - `SHA256SUMS` on each release lists every archive's checksum:
   `sha256sum -c SHA256SUMS --ignore-missing` (on macOS,
   `shasum -a 256 -c SHA256SUMS --ignore-missing`).
@@ -78,13 +78,13 @@ Then:
 - Control panel: **http://127.0.0.1:3131/**
 - OBS overlay: **http://127.0.0.1:3131/overlay**
 
-`duplexchat --window` opens the panel in its own app window instead of a browser
+`chatwright --window` opens the panel in its own app window instead of a browser
 tab (it uses the `--app` mode of an installed Edge, Chrome or Chromium).
-`duplexchat --version` prints the version.
+`chatwright --version` prints the version.
 
 The files it writes live beside the executable. To keep them somewhere else, set
-`DUPLEXCHAT_DIR` to that folder (multichat's `MULTICHAT_DIR` works too;
-`DUPLEXCHAT_DIR` wins if both are set).
+`CHATWRIGHT_DIR` to that folder (the old `DUPLEXCHAT_DIR` and multichat's `MULTICHAT_DIR` work too;
+`CHATWRIGHT_DIR` wins if more than one is set).
 
 ### Network and port
 
@@ -99,27 +99,47 @@ The files it writes live beside the executable. To keep them somewhere else, set
 - If the port is taken, the server picks the next free one and prints the actual
   address.
 
+## Coming from duplexchat
+
+Chatwright is duplexchat, renamed in 2.0 to sit with Castwright. Nothing else
+changed. The files, port and URLs are the same, so an upgrade is a swap:
+
+1. Stop duplexchat.
+2. Put the `chatwright` executable where `duplexchat` was, then delete the old
+   one. If you start it from a script, a service or an OBS launcher, point that
+   at the new name.
+3. Run it.
+
+`config.json`, `secrets.json`, your themes and `error.log` all stay where they
+are, beside the executable. `DUPLEXCHAT_DIR` still works if you set it. The
+overlay and dock URLs in OBS don't change.
+
+As a Castwright plugin, the folder becomes `plugins/chatwright/`. Castwright
+treats the old `duplexchat` id as Chatwright for one release: scenes holding
+`plugin://duplexchat/overlay` keep working, the chat provider stays put, and
+the grant carries over. See [With Castwright](#with-castwright).
+
 ## Coming from multichat
 
-duplexchat reads and writes the same files multichat does, in the same shape:
+Chatwright reads and writes the same files multichat does, in the same shape:
 `config.json` (sources, reply targets, presets, the viewer switch),
 `secrets.json` (sign-ins), `fonts/` and `error.log`. If you edited multichat's
 `public/overlay.css`, copy it into the app folder as `overlay.css`.
 
 1. Stop multichat.
-2. Put the duplexchat executable in multichat's folder — or anywhere, with
-   `MULTICHAT_DIR` (or `DUPLEXCHAT_DIR`) pointing at that folder.
+2. Put the Chatwright executable in multichat's folder — or anywhere, with
+   `MULTICHAT_DIR` (or `CHATWRIGHT_DIR`) pointing at that folder.
 3. Run it.
 
 Your sources come back, the dock still aims at the same chats, and the Twitch
 and YouTube sign-ins carry over. The port is the same, so the overlay and dock
 URLs in OBS don't change. Nothing is re-entered.
 
-Running multichat and duplexchat on the same folder at once is safe, just not
+Running multichat and Chatwright on the same folder at once is safe, just not
 useful: the second one to start takes the next free port, reads chat, and won't
 send — one copy owns the sign-ins, and it says so.
 
-Going back is the same steps the other way. duplexchat doesn't add anything to
+Going back is the same steps the other way. Chatwright doesn't add anything to
 the files that multichat doesn't understand.
 
 ## Usage
@@ -370,7 +390,7 @@ so chat scrolls up and slides away under it.
 ## Twitch events
 
 Anonymous IRC carries chat, subs, raids and cheers, and nothing else. Twitch
-events fills the gap: duplexchat reads Twitch's EventSub for your own channel
+events fills the gap: Chatwright reads Twitch's EventSub for your own channel
 and shows what it hears as lines in the chat, on the overlay and in the dock.
 
 - **Shown once it's on:** follows, channel-point redemptions (custom and
@@ -413,7 +433,7 @@ The list lives in `config.json` under `ignore`:
 ## With Castwright
 
 [Castwright](https://github.com/castwright/castwright) doesn't read chat itself —
-duplexchat does it for it. As a Castwright plugin it feeds the engine's chat
+Chatwright does it for it. As a Castwright plugin it feeds the engine's chat
 stream (messages, deletes, bans, clears), offers the overlay as a browser source
 and the reply dock as a booth dock, and turns the dock's controls into actions a
 Stream Deck key can call: reply, clear, reply target. When the engine picks it,
@@ -421,15 +441,15 @@ it also supplies stream events and the YouTube viewer count. Everything on the
 OBS side keeps working the same.
 
 While Castwright is live on YouTube, the engine already holds YouTube's own chat
-stream open, so duplexchat takes YouTube chat from it instead of polling. Lines
+stream open, so Chatwright takes YouTube chat from it instead of polling. Lines
 arrive as YouTube pushes them, at no extra quota. If that feed stops or goes
-quiet, duplexchat goes back to polling without a gap. It needs the
-`chat:feed:youtube` permission, so after upgrading, approve duplexchat again in
+quiet, Chatwright goes back to polling without a gap. It needs the
+`chat:feed:youtube` permission, so after upgrading, approve Chatwright again in
 the booth's plugin manager.
 
 **The engine's broadcast wins.** Castwright goes live on the channel that owns
 its stream key, and its feed says which broadcast and channel that is. While
-it's live on YouTube, duplexchat shows that broadcast's chat even if no source
+it's live on YouTube, Chatwright shows that broadcast's chat even if no source
 in your list reads it — an Unlisted test, or a channel you never added — and
 sends YouTube replies there. Your own YouTube sources pause until the engine
 goes off air, so a list that still points at last week's channel can't put the
@@ -438,7 +458,7 @@ wrong chat on screen.
 Replies stay on that broadcast for as long as the engine is live, even if its chat
 feed errors or gives up — a feed that's struggling doesn't mean the stream is off
 air. They go back to the dock's own pick only once the engine says it's stopped
-(off air), or duplexchat loses the engine. Without that, a hiccup in the feed would
+(off air), or Chatwright loses the engine. Without that, a hiccup in the feed would
 send replies to whatever chat the dock had saved, which can be another channel's.
 
 You need the engine first. Each [Castwright release](https://github.com/castwright/castwright/releases)
@@ -446,17 +466,17 @@ has a `.deb` for Ubuntu and a macOS tarball; the engine's README covers
 [installing them](https://github.com/castwright/castwright#install).
 
 To install it, put the release archive's files (they include a
-`castwright-plugin.toml`) in `<config>/castwright/plugins/duplexchat/` —
+`castwright-plugin.toml`) in `<config>/castwright/plugins/chatwright/` —
 `~/.config` on Linux, `~/Library/Application Support` on macOS, `%APPDATA%` on
-Windows — then enable duplexchat in the booth's plugin manager. The engine starts
-it, watches it and stops it. Already running duplexchat as a service? Make it a
+Windows — then enable Chatwright in the booth's plugin manager. The engine starts
+it, watches it and stops it. Already running Chatwright as a service? Make it a
 token in the plugin manager and attach it instead:
 
 ```bash
-duplexchat --castwright --castwright-token-file /path/to/token
+chatwright --castwright --castwright-token-file /path/to/token
 ```
 
-If the engine goes away, duplexchat carries on as the standalone app and
+If the engine goes away, Chatwright carries on as the standalone app and
 reconnects. It speaks Castwright plugin API **v1**. The details — events,
 actions, managed versus attached — are in [docs/CASTWRIGHT.md](docs/CASTWRIGHT.md).
 
@@ -491,9 +511,9 @@ platform's official API can do the same job, it's an option you switch on — an
 
 Behaviour is meant to be identical — that's the point of the port. What isn't:
 
-- **The name.** The executable, page titles and console banner say duplexchat.
-- **`DUPLEXCHAT_DIR`** picks the folder, ahead of multichat's `MULTICHAT_DIR`
-  (which still works).
+- **The name.** The executable, page titles and console banner say Chatwright.
+- **`CHATWRIGHT_DIR`** picks the folder, ahead of the old `DUPLEXCHAT_DIR` and
+  multichat's `MULTICHAT_DIR` (both still work).
 - **`--version`** prints the version. multichat had no such flag.
 - **Emote name collisions** between BTTV, FFZ and 7TV resolve in a fixed order —
   BTTV, then FFZ, then 7TV, so 7TV wins. In multichat whichever service answered
@@ -509,7 +529,7 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
   `public/overlay.css` in place. Here the pages are built into the executable,
   so your copy goes next to `config.json` and replaces the built-in one while
   it's there.
-- **Castwright plugin mode.** Off unless Castwright starts duplexchat or you pass
+- **Castwright plugin mode.** Off unless Castwright starts Chatwright or you pass
   `--castwright`. See [With Castwright](#with-castwright).
 - **English throughout**, including the comments in the page sources.
 - **No Node.** One executable per platform, nothing to install, no runtime
@@ -520,11 +540,11 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
 You need [Go](https://go.dev/) (the version in `go.mod`).
 
 ```bash
-go build -o duplexchat .
+go build -o Chatwright .
 ```
 
 ```bash
-GOOS=windows GOARCH=amd64 go build -o duplexchat.exe .
+GOOS=windows GOARCH=amd64 go build -o chatwright.exe .
 ```
 
 The pages in `public/` are embedded at build time, so the result is a single

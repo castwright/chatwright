@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/hub"
-	"github.com/castwright/duplexchat/internal/jsjson"
+	"github.com/castwright/chatwright/internal/hub"
+	"github.com/castwright/chatwright/internal/jsjson"
 )
 
 type m = map[string]any

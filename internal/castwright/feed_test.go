@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/castwright/castwrighttest"
+	"github.com/castwright/chatwright/internal/castwright/castwrighttest"
 )
 
 // fakeFeed records what the adapter hands the YouTube chat feed.

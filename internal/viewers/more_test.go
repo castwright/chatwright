@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/castwright/duplexchat/internal/hub"
+	"github.com/castwright/chatwright/internal/hub"
 )
 
 // Only a live number is kept through a failed poll; anything else is

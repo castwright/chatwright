@@ -12,9 +12,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/castwright/duplexchat/internal/secrets"
-	"github.com/castwright/duplexchat/internal/server"
-	"github.com/castwright/duplexchat/internal/viewers"
+	"github.com/castwright/chatwright/internal/secrets"
+	"github.com/castwright/chatwright/internal/server"
+	"github.com/castwright/chatwright/internal/viewers"
 )
 
 func liveDetails(d map[string]any) func(call) reply {

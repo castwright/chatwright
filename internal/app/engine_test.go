@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"github.com/castwright/duplexchat/internal/sources"
+	"github.com/castwright/chatwright/internal/sources"
 )
 
 // castwright#555: the engine is live on a YouTube broadcast no source in the

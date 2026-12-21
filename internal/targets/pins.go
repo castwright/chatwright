@@ -5,7 +5,7 @@
 // source, and removing the pinned source leaves the platform with no target.
 package targets
 
-import "github.com/castwright/duplexchat/internal/config"
+import "github.com/castwright/chatwright/internal/config"
 
 // Platforms in the order multichat writes them.
 var Platforms = []string{"twitch", "youtube"}

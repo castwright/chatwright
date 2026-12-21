@@ -11,9 +11,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/jsjson"
-	"github.com/castwright/duplexchat/internal/oauth"
-	"github.com/castwright/duplexchat/internal/ws"
+	"github.com/castwright/chatwright/internal/jsjson"
+	"github.com/castwright/chatwright/internal/oauth"
+	"github.com/castwright/chatwright/internal/ws"
 )
 
 var (
@@ -246,7 +246,7 @@ func (c *Client) session(ctx context.Context, w want) (out outcome) {
 			delete(live, s.typ)
 			off[s.typ] = revokedDetail(env.Payload.Subscription.Status)
 			if env.Payload.Subscription.Status == "version_removed" {
-				c.logf("Twitch withdrew " + s.typ + " v" + s.version + "; duplexchat needs an update")
+				c.logf("Twitch withdrew " + s.typ + " v" + s.version + "; Chatwright needs an update")
 			}
 			if len(live) == 0 {
 				c.setStatus("error", offDetail(off))
@@ -266,7 +266,7 @@ func revokedDetail(status string) string {
 	case "moderator_removed":
 		return "no longer a moderator of the channel"
 	case "version_removed":
-		return "Twitch withdrew this event; duplexchat needs an update"
+		return "Twitch withdrew this event; Chatwright needs an update"
 	}
 	return "Twitch stopped sending it (" + status + ")"
 }

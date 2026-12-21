@@ -54,7 +54,7 @@ a client ID, which Twitch itself treats as public.
    authentication on the account before it'll let you register an app.
 2. **Applications → Register Your Application**.
 3. Fill it in:
-   - **Name** — anything; it has to be unique across Twitch. `yourname-duplexchat` works.
+   - **Name** — anything; it has to be unique across Twitch. `yourname-chatwright` works.
    - **OAuth Redirect URLs** — `http://localhost`. The form wants one; this sign-in flow
      never uses it.
    - **Category** — *Chat Bot*.
