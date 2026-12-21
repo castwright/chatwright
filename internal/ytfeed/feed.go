@@ -26,8 +26,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/app"
-	"github.com/castwright/duplexchat/internal/hub"
+	"github.com/castwright/chatwright/internal/app"
+	"github.com/castwright/chatwright/internal/hub"
 )
 
 // Sources finds the handlers of the YouTube source reading video's chat.
@@ -129,7 +129,7 @@ func (f *Feed) Live() (Live, bool) {
 }
 
 // Following is the broadcast the engine is live on, for replies
-// (castwright/duplexchat#205). Unlike Live it doesn't care whether the feed
+// (castwright/chatwright#205). Unlike Live it doesn't care whether the feed
 // is healthy: a feed that's ended or failing doesn't mean the stream is off
 // air, and falling back to the dock's pick would send replies to whatever
 // chat that is — on the bench, another channel's. It holds the last video
@@ -399,7 +399,7 @@ func (f *Feed) lastSource() (app.Handlers, bool) {
 // Data API's id, so the two never collide and a delete finds it.
 func ID(id string) string { return "yt:" + id }
 
-// Message is chat.youtube.message as duplexchat reads it.
+// Message is chat.youtube.message as Chatwright reads it.
 type Message struct {
 	ID    string `json:"id"`
 	At    string `json:"at"`

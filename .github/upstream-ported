@@ -1,4 +1,4 @@
-# The multichat commit duplexchat is ported up to. upstream-watch.yml looks
+# The multichat commit Chatwright is ported up to. upstream-watch.yml looks
 # for commits after it that touch YouTube's internal API, in the fork and in
 # megarohas's original. After porting them, move this to the commit ported
 # up to (in the fork's history) and close the watcher's issue.

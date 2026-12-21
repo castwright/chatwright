@@ -11,8 +11,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/castwright/duplexchat/internal/server"
-	"github.com/castwright/duplexchat/internal/targets"
+	"github.com/castwright/chatwright/internal/server"
+	"github.com/castwright/chatwright/internal/targets"
 )
 
 type app struct {

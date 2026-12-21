@@ -13,7 +13,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/castwright/duplexchat/internal/hub"
+	"github.com/castwright/chatwright/internal/hub"
 )
 
 // IndexCap is how many messages the Index remembers.

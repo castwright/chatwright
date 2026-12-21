@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/golden"
-	"github.com/castwright/duplexchat/internal/sources"
+	"github.com/castwright/chatwright/internal/golden"
+	"github.com/castwright/chatwright/internal/sources"
 )
 
 var update = flag.Bool("update", false, "rewrite testdata/events from the code")
@@ -116,7 +116,7 @@ func TestEventValidate(t *testing.T) {
 	good := []func(*Event){
 		func(e *Event) { e.At = "2026-12-06t20:00:00.123456789+05:30" },
 		func(e *Event) { e.At = EventAt(time.UnixMilli(1765051262123)) },
-		func(e *Event) { e.Kind = "poll" }, // duplexchat's own: fine, just not forwarded
+		func(e *Event) { e.Kind = "poll" }, // Chatwright's own: fine, just not forwarded
 		func(e *Event) { e.User.Display = strings.Repeat("é", MaxEventName) },
 		func(e *Event) { e.Message = strings.Repeat("ü", MaxEventMessage) },
 		func(e *Event) { e.PlatformID = strings.Repeat("x", MaxEventPlatformID) },

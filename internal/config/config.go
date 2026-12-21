@@ -22,10 +22,10 @@ type Config struct {
 	YouTubeViewers any
 	InfoPresets    any
 	ReplyTo        any
-	TwitchEvents   any // duplexchat only: see TwitchEventKinds
-	Ignore         any // duplexchat only: see IgnoreLists
-	Themes         any // duplexchat only: see ThemeChoices
-	Actions        any // duplexchat only: see ActionPlatforms
+	TwitchEvents   any // Chatwright only: see TwitchEventKinds
+	Ignore         any // Chatwright only: see IgnoreLists
+	Themes         any // Chatwright only: see ThemeChoices
+	Actions        any // Chatwright only: see ActionPlatforms
 }
 
 // Defaults are multichat's: loopback, port 3131, no sources.
@@ -216,7 +216,7 @@ func (s Saved) Write(path string) error {
 // asked for, so an existing list isn't widened behind the user's back.
 var DefaultTwitchEvents = []string{"follow", "redemption", "hype_train"}
 
-// TwitchEventKinds reads config.json's twitchEvents (a duplexchat key;
+// TwitchEventKinds reads config.json's twitchEvents (a Chatwright key;
 // multichat doesn't know it): true is the default kinds, a list is the kinds
 // in it, anything else is off (nil). Names are trimmed and lower-cased,
 // blanks and repeats dropped; unknown names are kept, so a newer version's
@@ -286,7 +286,7 @@ func (i Ignore) Has(platform, key string) bool {
 	return false
 }
 
-// IgnoreLists reads config.json's ignore (a duplexchat key; multichat
+// IgnoreLists reads config.json's ignore (a Chatwright key; multichat
 // doesn't know it): {"twitch": [logins], "youtube": [channel ids]}. Entries
 // are trimmed, blanks and repeats dropped. Twitch logins are lower-cased and
 // lose a leading @, as people paste them from chat; YouTube channel ids are
@@ -348,10 +348,11 @@ func Truthy(v any) bool {
 	}
 }
 
-// AppDir is where the files the app changes live: DUPLEXCHAT_DIR, then
-// multichat's MULTICHAT_DIR, then the executable's own folder.
+// AppDir is where the files the app changes live: CHATWRIGHT_DIR, then
+// DUPLEXCHAT_DIR (the name before 2.0), then multichat's MULTICHAT_DIR,
+// then the executable's own folder.
 func AppDir(getenv func(string) string, executable func() (string, error)) (string, error) {
-	for _, k := range []string{"DUPLEXCHAT_DIR", "MULTICHAT_DIR"} {
+	for _, k := range []string{"CHATWRIGHT_DIR", "DUPLEXCHAT_DIR", "MULTICHAT_DIR"} {
 		if d := strings.TrimSpace(getenv(k)); d != "" {
 			return d, nil
 		}
@@ -373,7 +374,7 @@ var ThemeKinds = []string{"overlay", "dock"}
 // DefaultTheme is the built-in look: no theme file at all.
 const DefaultTheme = "default"
 
-// ThemeChoices reads config.json's themes (a duplexchat key, #171):
+// ThemeChoices reads config.json's themes (a Chatwright key, #171):
 // {"overlay": "minimal", "dock": "light"}. A kind that's missing, isn't a
 // string, or names the default is left out, so an empty result means the
 // built-in look everywhere. Whether the theme still exists is the caller's
@@ -412,7 +413,7 @@ func (o Object) Theme(kind string) string {
 	return DefaultTheme
 }
 
-// ActionPlatforms reads config.json's actions (a duplexchat key, #109): the
+// ActionPlatforms reads config.json's actions (a Chatwright key, #109): the
 // platforms channel actions are turned on for, as {"twitch": true}. Only
 // true counts; anything else is off and left out, so the key is absent
 // until something is on. Platform names this version doesn't know are kept

@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/app"
-	"github.com/castwright/duplexchat/internal/oauth"
-	"github.com/castwright/duplexchat/internal/ws/wstest"
+	"github.com/castwright/chatwright/internal/app"
+	"github.com/castwright/chatwright/internal/oauth"
+	"github.com/castwright/chatwright/internal/ws/wstest"
 )
 
 // --- fakes -------------------------------------------------------------
@@ -645,11 +645,11 @@ func TestRevocation(t *testing.T) {
 	conn.WriteText(follow("f1", "a", "A")) // revoked: not shown even if sent
 	conn.WriteText(revocation("channel.channel_points_custom_reward_redemption.add", "version_removed"))
 	eventually(t, "custom rewards off", func() bool {
-		return s.rec.lastStatus() == "live:follows: Twitch permission was removed; sign in again on /setup; custom rewards: Twitch withdrew this event; duplexchat needs an update"
+		return s.rec.lastStatus() == "live:follows: Twitch permission was removed; sign in again on /setup; custom rewards: Twitch withdrew this event; Chatwright needs an update"
 	})
 	conn.WriteText(revocation("channel.channel_points_automatic_reward_redemption.add", "version_removed"))
 	eventually(t, "all off", func() bool { return strings.HasPrefix(s.rec.lastStatus(), "error:") })
-	if got := s.rec.lastStatus(); got != "error:follows: Twitch permission was removed; sign in again on /setup; redemptions: Twitch withdrew this event; duplexchat needs an update" {
+	if got := s.rec.lastStatus(); got != "error:follows: Twitch permission was removed; sign in again on /setup; redemptions: Twitch withdrew this event; Chatwright needs an update" {
 		t.Errorf("status = %s", got)
 	}
 	if l := s.rec.get(&s.rec.lines); len(l) != 0 {

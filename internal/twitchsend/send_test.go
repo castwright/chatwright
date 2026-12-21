@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/secrets"
-	"github.com/castwright/duplexchat/internal/server"
+	"github.com/castwright/chatwright/internal/secrets"
+	"github.com/castwright/chatwright/internal/server"
 )
 
 func ok1(id string) server.SendResult { return server.SendResult{OK: true, ID: id} }

@@ -15,7 +15,7 @@
   const START = '/* --- theme editor: start ---';
   const END = '/* --- theme editor: end --- */';
   const NOTE = START + '\n' +
-    "   Written by duplexchat's theme editor, which rewrites what's between\n" +
+    "   Written by Chatwright's theme editor, which rewrites what's between\n" +
     "   these two lines. The rest of this file is yours and it's left alone. */\n";
 
   // Fields, per page. type: color (with alpha), bubble (the overlay's --bg and

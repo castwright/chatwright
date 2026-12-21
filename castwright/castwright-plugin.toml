@@ -1,18 +1,18 @@
-# duplexchat as a Castwright plugin (plugin API v1). OBS users can ignore
+# Chatwright as a Castwright plugin (plugin API v1). OBS users can ignore
 # this file. To use it, put this folder's files in
-#   <config>/castwright/plugins/duplexchat/
+#   <config>/castwright/plugins/chatwright/
 # (~/.config on Linux, ~/Library/Application Support on macOS, %APPDATA% on
-# Windows) and enable duplexchat in the booth's plugin manager. See
+# Windows) and enable Chatwright in the booth's plugin manager. See
 # docs/CASTWRIGHT.md.
 #
-# `version` is stamped with duplexchat's own version when a release is built;
+# `version` is stamped with Chatwright's own version when a release is built;
 # it has nothing to do with `api`.
-id = "duplexchat"
-name = "duplexchat"
+id = "chatwright"
+name = "Chatwright"
 version = "0.0.0-dev"
 api = "1"
 licence = "MIT"
-homepage = "https://github.com/castwright/duplexchat"
+homepage = "https://github.com/castwright/chatwright"
 description = "Two-way stream chat: one feed in, replies out. Twitch and YouTube today."
 
 permissions = [
@@ -27,7 +27,7 @@ permissions = [
 ]
 
 [run]
-command = "duplexchat"
+command = "chatwright"
 args = ["--castwright"]
 health = "/healthz"
 

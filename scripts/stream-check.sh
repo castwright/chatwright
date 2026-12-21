@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # stream-check.sh — the measuring half of the streaming-machine acceptance
-# tests. It reads; it never changes duplexchat's files or settings.
+# tests. It reads; it never changes Chatwright's files or settings.
 #
 #   stream-check.sh verify   ARCHIVE [SHA256SUMS]  checksum, unpack, --version
 #   stream-check.sh snapshot DIR                   fingerprint config/secrets/fonts
@@ -9,7 +9,7 @@
 #                                                  sources and viewers to a CSV
 #   stream-check.sh report   CSV [ERROR_LOG]       sum up a watch CSV
 #
-# watch finds the duplexchat listening on PORT, reads http://127.0.0.1:PORT/api/state
+# watch finds the Chatwright listening on PORT, reads http://127.0.0.1:PORT/api/state
 # once a minute (PORT defaults to 3131) and writes stream-check-<time>.csv in
 # the current folder. MINUTES 0 (the default) runs until Ctrl-C.
 #
@@ -39,8 +39,8 @@ cmd_verify() {
     *.zip) unzip -q "$archive" -d "$out" ;;
     *) tar -xzf "$archive" -C "$out" ;;
   esac
-  local bin; bin=$(find "$out" -type f \( -name duplexchat -o -name duplexchat.exe \) | head -1)
-  [ -n "$bin" ] || die "no duplexchat executable in $archive"
+  local bin; bin=$(find "$out" -type f \( -name chatwright -o -name chatwright.exe \) | head -1)
+  [ -n "$bin" ] || die "no Chatwright executable in $archive"
   echo "ok   version:  $("$bin" --version)"
   if [ "$(uname -s)" = Darwin ]; then
     if codesign --verify --strict "$bin" 2>/dev/null; then
@@ -84,16 +84,16 @@ cmd_compare() {
   fi
 }
 
-# pid_of finds the duplexchat listening on PORT; DUPLEXCHAT_PID overrides.
+# pid_of finds the Chatwright listening on PORT; CHATWRIGHT_PID overrides.
 pid_of() {
   local port=$1 p=""
-  if [ -n "${DUPLEXCHAT_PID:-}" ]; then echo "$DUPLEXCHAT_PID"; return; fi
+  if [ -n "${CHATWRIGHT_PID:-}" ]; then echo "$CHATWRIGHT_PID"; return; fi
   if command -v lsof >/dev/null; then
     p=$(lsof -nP -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null | head -1 || true)
   elif command -v ss >/dev/null; then
     p=$(ss -ltnpH "sport = :$port" 2>/dev/null | sed -n 's/.*pid=\([0-9]*\).*/\1/p' | head -1)
   fi
-  if [ -z "$p" ] && [ "$(pgrep -x duplexchat 2>/dev/null | wc -l)" -eq 1 ]; then p=$(pgrep -x duplexchat); fi
+  if [ -z "$p" ] && [ "$(pgrep -x chatwright 2>/dev/null | wc -l)" -eq 1 ]; then p=$(pgrep -x chatwright); fi
   echo "$p"
 }
 
@@ -130,7 +130,7 @@ cmd_watch() {
   local minutes=${1:-0} port=${2:-3131}
   local csv; csv="stream-check-$(date +%Y%m%d-%H%M).csv"
   local pid; pid=$(pid_of "$port")
-  [ -n "$pid" ] || die "no duplexchat listening on port $port (set DUPLEXCHAT_PID to pick one)"
+  [ -n "$pid" ] || die "no Chatwright listening on port $port (set CHATWRIGHT_PID to pick one)"
   echo "t,rss_kb,fds,threads,tw_viewers,yt_viewers,states" > "$csv"
   local every=${STREAM_CHECK_INTERVAL:-60}
   echo "watching pid $pid on port $port every ${every}s -> $csv (Ctrl-C to stop)"
@@ -139,7 +139,7 @@ cmd_watch() {
   trap 'echo; cmd_report "$csv"; exit 0' INT TERM
   while :; do
     if ! kill -0 "$pid" 2>/dev/null; then
-      echo "$t,,,,,,process-gone" >> "$csv"; echo "duplexchat stopped"; break
+      echo "$t,,,,,,process-gone" >> "$csv"; echo "Chatwright stopped"; break
     fi
     echo "$t,$(proc_stats "$pid"),$(state_fields "$port")" >> "$csv"
     if [ "$minutes" -gt 0 ] && [ "$t" -ge $((minutes * 60)) ]; then break; fi

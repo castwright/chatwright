@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/app"
-	"github.com/castwright/duplexchat/internal/config"
-	"github.com/castwright/duplexchat/internal/hub"
-	"github.com/castwright/duplexchat/internal/sources"
+	"github.com/castwright/chatwright/internal/app"
+	"github.com/castwright/chatwright/internal/config"
+	"github.com/castwright/chatwright/internal/hub"
+	"github.com/castwright/chatwright/internal/sources"
 )
 
-// castwright/duplexchat#205: the engine's feed ends or fails while the
+// castwright/chatwright#205: the engine's feed ends or fails while the
 // engine is still live. The scraper takes the chat back, but replies stay
 // on the engine's broadcast until it says it's off air.
 func TestRepliesFollowTheEngineWhateverTheFeedsHealth(t *testing.T) {

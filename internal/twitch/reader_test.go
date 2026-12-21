@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/app"
-	"github.com/castwright/duplexchat/internal/sources"
+	"github.com/castwright/chatwright/internal/app"
+	"github.com/castwright/chatwright/internal/sources"
 )
 
 // fakeTwitch hands the reader one end of a pipe per connection and the test

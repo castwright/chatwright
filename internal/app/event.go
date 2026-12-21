@@ -39,7 +39,7 @@ type EventUser struct {
 }
 
 // Event kinds Castwright knows (its Kind enum). A kind not listed here is
-// duplexchat's own (polls, predictions, ad breaks, shoutouts, later) and
+// Chatwright's own (polls, predictions, ad breaks, shoutouts, later) and
 // isn't forwarded; see Forwarded.
 const (
 	KindFollow          = "follow"
@@ -59,7 +59,7 @@ const (
 	KindDonation        = "donation"
 )
 
-// duplexchat's own kinds: shown in its overlay and dock, not forwarded.
+// Chatwright's own kinds: shown in its overlay and dock, not forwarded.
 const (
 	KindPoll       = "poll"
 	KindPrediction = "prediction"
@@ -75,7 +75,7 @@ var castwrightKinds = map[string]bool{
 }
 
 // Forwarded says whether Castwright knows the event's kind, so an adapter
-// may pass it on. Other kinds stay in duplexchat's own overlay and dock.
+// may pass it on. Other kinds stay in Chatwright's own overlay and dock.
 func (e Event) Forwarded() bool { return castwrightKinds[e.Kind] }
 
 // Amount is how much, in the unit the kind uses: MoneyAmount, BitsAmount,
@@ -136,7 +136,7 @@ func EventAt(t time.Time) string {
 }
 
 // Validate checks an event the way Castwright's StreamEvent::validate does
-// before it accepts one, so a line duplexchat publishes is never one the
+// before it accepts one, so a line Chatwright publishes is never one the
 // engine refuses: sizes, the time's shape, an amount that fits the kind, a
 // currency code. It also wants a platform and a kind, which serde enforces
 // there. It says what's wrong.

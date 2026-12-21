@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/chatwright/internal/app"
 )
 
 // Polls and predictions (#110 step 9): one line when one starts, and one
-// when it ends (and when a prediction locks). They're duplexchat's own
+// when it ends (and when a prediction locks). They're Chatwright's own
 // kinds, not forwarded to Castwright. Progress isn't shown.
 
 // poll is channel.poll.begin and .end v1. An end comes twice for one poll:

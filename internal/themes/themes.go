@@ -1,5 +1,5 @@
 // Package themes finds the overlay's and dock's themes (#171): the presets
-// built into duplexchat and the user's own in the app folder's themes/.
+// built into Chatwright and the user's own in the app folder's themes/.
 //
 // A theme is a CSS file loaded after the page's own style, so it can change
 // the page's variables or add rules of its own. Each page kind has its own
@@ -18,7 +18,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/castwright/duplexchat/internal/config"
+	"github.com/castwright/chatwright/internal/config"
 )
 
 // nameRE is what a theme's name may look like: a file name without the

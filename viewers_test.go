@@ -44,7 +44,7 @@ func TestViewerCountsRideTheEventStreamFromTheSavedSignIn(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "secrets.json"), []byte(sec), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	a := startIn(t, dir, "DUPLEXCHAT_DIR="+dir, "DUPLEXCHAT_TWITCH_HTTP="+tw.URL)
+	a := startIn(t, dir, "CHATWRIGHT_DIR="+dir, "CHATWRIGHT_TWITCH_HTTP="+tw.URL)
 
 	want := `{"twitch":{"state":"live","count":42,"note":""},"youtube":{"state":"none","count":null,"note":""}}`
 	if e := viewersEvent(t, a.port); e != `{"type":"viewers","viewers":`+want+`}` {
@@ -62,7 +62,7 @@ func TestViewerCountsRideTheEventStreamFromTheSavedSignIn(t *testing.T) {
 
 	// A second copy on the same folder doesn't own sending, so it doesn't
 	// touch the sign-in for counts either, and says why.
-	b := startIn(t, dir, "DUPLEXCHAT_DIR="+dir, "DUPLEXCHAT_TWITCH_HTTP="+tw.URL)
+	b := startIn(t, dir, "CHATWRIGHT_DIR="+dir, "CHATWRIGHT_TWITCH_HTTP="+tw.URL)
 	second := `{"twitch":{"state":"unknown","count":null,"note":"Viewer counts for Twitch come from the copy of the server that owns sending."},"youtube":{"state":"none","count":null,"note":""}}`
 	if e := viewersEvent(t, b.port); e != `{"type":"viewers","viewers":`+second+`}` {
 		t.Fatalf("second copy: %s", e)
@@ -153,7 +153,7 @@ func TestOfficialYouTubeCountOnlyFromTheCopyThatOwnsSending(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "secrets.json"), []byte(sec), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	env := []string{"DUPLEXCHAT_DIR=" + dir, "DUPLEXCHAT_GOOGLE_HTTP=" + up.URL, "DUPLEXCHAT_YOUTUBE_ORIGIN=" + up.URL}
+	env := []string{"CHATWRIGHT_DIR=" + dir, "CHATWRIGHT_GOOGLE_HTTP=" + up.URL, "CHATWRIGHT_YOUTUBE_ORIGIN=" + up.URL}
 	a := startIn(t, dir, env...)
 	official := `{"type":"viewers","viewers":{"twitch":{"state":"none","count":null,"note":""},"youtube":{"state":"live","count":152,"note":""}}}`
 	if e := viewersEvent(t, a.port); e != official {
@@ -177,7 +177,7 @@ func TestOfficialYouTubeCountOnlyFromTheCopyThatOwnsSending(t *testing.T) {
 	cfg2 := fmt.Sprintf(`{"port": %d, "sources": [{"id": "y1", "url": "https://www.youtube.com/watch?v=FAKEvideo01"}]}`, freePort(t))
 	os.WriteFile(filepath.Join(dir2, "config.json"), []byte(cfg2), 0o644)
 	os.WriteFile(filepath.Join(dir2, "secrets.json"), []byte(sec), 0o600)
-	c := startIn(t, dir2, "DUPLEXCHAT_DIR="+dir2, "DUPLEXCHAT_GOOGLE_HTTP="+up.URL, "DUPLEXCHAT_YOUTUBE_ORIGIN="+up.URL)
+	c := startIn(t, dir2, "CHATWRIGHT_DIR="+dir2, "CHATWRIGHT_GOOGLE_HTTP="+up.URL, "CHATWRIGHT_YOUTUBE_ORIGIN="+up.URL)
 	if e := viewersEvent(t, c.port); e != free {
 		t.Fatalf("switched off: %s", e)
 	}

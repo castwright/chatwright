@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/app"
-	"github.com/castwright/duplexchat/internal/hub"
+	"github.com/castwright/chatwright/internal/app"
+	"github.com/castwright/chatwright/internal/hub"
 )
 
 func note(line string, ev app.Event) []byte {
@@ -53,7 +53,7 @@ func TestEventMapper(t *testing.T) {
 	check("a test event", note("tw:t1", test), "")
 	poll := cheer
 	poll.Kind, poll.Amount = "poll", nil
-	check("a kind only duplexchat knows", note("tw:p1", poll), "")
+	check("a kind only Chatwright knows", note("tw:p1", poll), "")
 	check("an EventSub line", []byte(`{"type":"msg","id":"tw:es:f1","kind":"system","source":"tw2","platform":"twitch","event":{"platform_id":"f1","at":"2026-12-08T20:00:00Z","platform":"twitch","kind":"follow","user":{"id":"9","login":"newfan","display":"NewFan"}}}`),
 		`stream-events.publish events:publish:twitch events.twitch {"platform_id":"f1","at":"2026-12-08T20:00:00Z","platform":"twitch","kind":"follow","user":{"id":"9","login":"newfan","display":"NewFan"}}`)
 	check("a chat line without an event", []byte(`{"type":"msg","id":"tw:x","kind":"chat","source":"tw1","platform":"twitch"}`), "")

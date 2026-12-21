@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/chatwright/internal/app"
 )
 
 // The feed's stream events, mapped onto the engine's (plugin API §9, §10):
@@ -165,7 +165,7 @@ func (m *eventMapper) call(method string, params any, platform string) outCall {
 	return outCall{method, params, "events:publish:" + platform, "events." + platform}
 }
 
-// event publishes one event: never a test, never a kind only duplexchat
+// event publishes one event: never a test, never a kind only Chatwright
 // knows.
 func (m *eventMapper) event(line string, raw json.RawMessage) []outCall {
 	var h eventHead

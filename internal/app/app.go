@@ -10,11 +10,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/config"
-	"github.com/castwright/duplexchat/internal/hub"
-	"github.com/castwright/duplexchat/internal/sources"
-	"github.com/castwright/duplexchat/internal/targets"
-	"github.com/castwright/duplexchat/internal/viewers"
+	"github.com/castwright/chatwright/internal/config"
+	"github.com/castwright/chatwright/internal/hub"
+	"github.com/castwright/chatwright/internal/sources"
+	"github.com/castwright/chatwright/internal/targets"
+	"github.com/castwright/chatwright/internal/viewers"
 )
 
 // Adapter is a running chat reader.

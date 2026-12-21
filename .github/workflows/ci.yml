@@ -33,7 +33,7 @@ jobs:
           fi
       - run: go vet ./...
       - run: go test -race ./...
-      # Known vulnerabilities in the code duplexchat calls, its own and the Go
+      # Known vulnerabilities in the code Chatwright calls, its own and the Go
       # standard library's. A new advisory fails here until Go is updated.
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
@@ -143,7 +143,7 @@ jobs:
       - name: Build
         env:
           CGO_ENABLED: "0"
-        run: go build -trimpath -ldflags "-s -w" -o "$RUNNER_TEMP/duplexchat" .
+        run: go build -trimpath -ldflags "-s -w" -o "$RUNNER_TEMP/chatwright" .
       - name: Throwaway identity
         run: |
           d="$RUNNER_TEMP/id"; mkdir -p "$d"; cd "$d"
@@ -153,7 +153,7 @@ jobs:
           prompt = no
           x509_extensions = ext
           [dn]
-          CN = Developer ID Application: duplexchat CI (TEST000000)
+          CN = Developer ID Application: Chatwright CI (TEST000000)
           [ext]
           basicConstraints = critical, CA:false
           keyUsage = critical, digitalSignature
@@ -169,8 +169,8 @@ jobs:
             echo "MACOS_CERT_PASSWORD=$pass"
           } >> "$GITHUB_ENV"
       - name: Sign (release.yml's script)
-        run: .github/scripts/macos-sign.sh "$RUNNER_TEMP/duplexchat"
+        run: .github/scripts/macos-sign.sh "$RUNNER_TEMP/chatwright"
       - name: The signed binary runs
         run: |
-          test "$("$RUNNER_TEMP/duplexchat" --version)" = dev
-          codesign -dv "$RUNNER_TEMP/duplexchat" 2>&1 | grep -E 'Authority|Timestamp|flags'
+          test "$("$RUNNER_TEMP/chatwright" --version)" = dev
+          codesign -dv "$RUNNER_TEMP/chatwright" 2>&1 | grep -E 'Authority|Timestamp|flags'

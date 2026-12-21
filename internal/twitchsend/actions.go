@@ -19,7 +19,7 @@ package twitchsend
 // take them away. Turning channel actions off revokes nothing; signing out
 // does.
 
-import "github.com/castwright/duplexchat/internal/server"
+import "github.com/castwright/chatwright/internal/server"
 
 // actionsReady says /setup may show the channel actions switch. It was
 // false until the dock had its message menu, so no release offered a switch

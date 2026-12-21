@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/server"
+	"github.com/castwright/chatwright/internal/server"
 )
 
 func TestInfoStatusBeforeSigningIn(t *testing.T) {

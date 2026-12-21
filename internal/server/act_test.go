@@ -12,8 +12,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/castwright/duplexchat/internal/actions"
-	"github.com/castwright/duplexchat/internal/hub"
+	"github.com/castwright/chatwright/internal/actions"
+	"github.com/castwright/chatwright/internal/hub"
 )
 
 type fakeSettings struct {

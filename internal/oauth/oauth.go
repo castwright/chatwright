@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/jsjson"
+	"github.com/castwright/chatwright/internal/jsjson"
 )
 
 // DefaultTimeout bounds one call, body included.

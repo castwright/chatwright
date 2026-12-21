@@ -3,8 +3,8 @@ package twitch
 import (
 	"testing"
 
-	"github.com/castwright/duplexchat/internal/app"
-	"github.com/castwright/duplexchat/internal/hub"
+	"github.com/castwright/chatwright/internal/app"
+	"github.com/castwright/chatwright/internal/hub"
 )
 
 // Each line carries its IDs for channel actions (#109). A Shared Chat line's

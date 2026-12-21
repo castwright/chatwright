@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/castwright/duplexchat/internal/app"
-	"github.com/castwright/duplexchat/internal/golden"
+	"github.com/castwright/chatwright/internal/app"
+	"github.com/castwright/chatwright/internal/golden"
 )
 
 func same(t *testing.T, got any, want json.RawMessage) bool {

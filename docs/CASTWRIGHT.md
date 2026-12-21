@@ -1,7 +1,7 @@
-# duplexchat as a Castwright plugin
+# Chatwright as a Castwright plugin
 
 [Castwright](https://github.com/castwright/castwright) doesn't read chat itself.
-It relays a chat stream, and duplexchat is what fills it. The same binary still
+It relays a chat stream, and Chatwright is what fills it. The same binary still
 runs on its own for OBS — this mode only adds a connection to the engine. The
 overlay, dock, panel, `/info`, `config.json` and your sign-ins work the same
 either way.
@@ -12,33 +12,33 @@ release; an old one is dropped only in a later release.
 ## What it does
 
 - Connects to the engine's `/ws` with its plugin token and says
-  `plugin.hello`, with the address duplexchat is really serving on (3131, or
+  `plugin.hello`, with the address Chatwright is really serving on (3131, or
   wherever the port fallback put it).
 - Publishes chat to the engine: messages, moderator deletes, bans and
-  timeouts, and clears. Only for the platforms the engine picked duplexchat
+  timeouts, and clears. Only for the platforms the engine picked Chatwright
   for (`chat.twitch` and `chat.youtube`, both by default).
 - Takes YouTube chat from the engine while the engine is live on YouTube,
   instead of polling YouTube's chat page (below).
 - Publishes stream events and the YouTube viewer count when the engine makes
-  duplexchat that provider (below). By default it doesn't: the engine reads
+  Chatwright that provider (below). By default it doesn't: the engine reads
   Twitch EventSub and YouTube's official API itself.
-- Offers the overlay as a browser source (`plugin://duplexchat/overlay`) and
-  the reply dock as a booth dock (`plugin://duplexchat/dock`). `/info` isn't
+- Offers the overlay as a browser source (`plugin://chatwright/overlay`) and
+  the reply dock as a booth dock (`plugin://chatwright/dock`). `/info` isn't
   offered — under Castwright the engine owns the title, category and tags.
   Their addresses are fixed, so `?theme=` doesn't apply: pick the overlay's
-  and dock's themes in duplexchat's panel, and both switch live. Themes made in
+  and dock's themes in Chatwright's panel, and both switch live. Themes made in
   the theme editor show up there too.
 - Offers the dock's controls as actions, for the booth's chat panel, the
   tablet page and Stream Deck keys (below).
 - Answers `GET /healthz`, which the engine checks every 10 s.
-- If the engine goes away, duplexchat carries on as the standalone app and
+- If the engine goes away, Chatwright carries on as the standalone app and
   reconnects — 1 s, doubling to 30 s. Its own pages never wait on the engine.
 
 ## YouTube chat from the engine
 
 While Castwright is live on YouTube it holds YouTube's own live chat stream
 open, and YouTube pushes each message down it as it's sent. With
-`chat:feed:youtube` granted, duplexchat takes YouTube chat from there
+`chat:feed:youtube` granted, Chatwright takes YouTube chat from there
 (castwright/castwright#529) and stops polling the chat page for that
 broadcast. It's the same overlay and dock either way.
 
@@ -54,10 +54,10 @@ broadcast. It's the same overlay and dock either way.
   The chat page picks up where it was, and drops what the feed already
   showed. The two don't share message ids, so both hand-overs go by when
   each line was sent.
-- **Not when duplexchat provides `events.youtube`:** the feed carries chat,
+- **Not when Chatwright provides `events.youtube`:** the feed carries chat,
   not the typed events that slot publishes, so the chat page keeps the chat.
 - **What's different:** the engine's feed has the Data API's text, so a
-  channel's custom emoji are images only when duplexchat has seen them on the
+  channel's custom emoji are images only when Chatwright has seen them on the
   chat page this run, and a member's badge only when it's seen theirs. Super
   Chat colours come from YouTube's tier. Super Stickers show the amount
   without the sticker.
@@ -72,7 +72,7 @@ The log says when it switches: `YouTube chat: taking it from Castwright's
 feed` and `… reading the chat page again`.
 
 **Upgrading:** the manifest now asks for `chat:feed:youtube`, so after the
-upgrade the engine holds duplexchat in `needs-approval` until you approve the
+upgrade the engine holds Chatwright in `needs-approval` until you approve the
 new permission in the booth's plugin manager. It needs an engine that knows the
 scope (castwright/castwright#529); an older one marks the manifest invalid.
 
@@ -80,13 +80,13 @@ scope (castwright/castwright#529); an older one marks the manifest invalid.
 
 The engine picks one provider per slot (plugin API §10). For `events.twitch`,
 `events.youtube` and `viewers.youtube` the default is the engine. Set one to
-`duplexchat` and duplexchat publishes what its readers already see:
+`chatwright` and Chatwright publishes what its readers already see:
 
 | From | Castwright events |
 |---|---|
 | Twitch IRC `USERNOTICE` | `sub`, `resub` (with the tier and its rough price), `gift` for a gift of N subs plus a gifted `sub` for each recipient, `raid` with its viewers |
 | Twitch IRC `PRIVMSG` with `bits` | `cheer`, with its bits and message |
-| Twitch EventSub (if it's on in the panel) | `follow`, `redemption`, `hype_train`, and `charity` if ticked. Polls, predictions, shoutouts and ad breaks stay in duplexchat's own overlay and dock: Castwright has no such kinds |
+| Twitch EventSub (if it's on in the panel) | `follow`, `redemption`, `hype_train`, and `charity` if ticked. Polls, predictions, shoutouts and ad breaks stay in Chatwright's own overlay and dock: Castwright has no such kinds |
 | YouTube InnerTube | `super_chat`, `super_sticker`, `member`, `member_milestone` (with the level), `member_gift` (how many), a gifted `member` |
 
 - Each event keeps the platform's own id, so a redelivery after a reconnect
@@ -100,7 +100,7 @@ The engine picks one provider per slot (plugin API §10). For `events.twitch`,
   that user's events.
 - An event marked `test` isn't sent: the engine clears that flag on
   publish and would count it as real.
-- With `viewers.youtube` set to `duplexchat`, the count goes to the
+- With `viewers.youtube` set to `chatwright`, the count goes to the
   `viewers.youtube` data key, `null` while there's nothing to count. It's
   polled while the engine wants it, with or without a page open. Which way
   it's read (free, or the official API) is the panel's switch, as always.
@@ -111,7 +111,7 @@ not the default.
 ## Actions
 
 Each one runs the same code as the reply dock, with the same checks. They
-come down duplexchat's own authenticated socket, so the page gate (Origin, the
+come down Chatwright's own authenticated socket, so the page gate (Origin, the
 dock token) doesn't apply. The JSON Schemas ship in the archive's `schemas/`.
 
 | Action | Params | Does |
@@ -124,31 +124,40 @@ dock token) doesn't apply. The JSON Schemas ship in the archive's `schemas/`.
 `chat.send` answers `{sent, results}` when at least one platform took the
 message — each platform's outcome is in `results`, as the dock reads it. When
 none did, it's an error: 400 for a bad request (too long, empty), 409 for
-duplexchat's own state (not signed in, no target, target moved, another copy
+Chatwright's own state (not signed in, no target, target moved, another copy
 owns sending), 429 for a rate limit, 502 when the platform said no or couldn't
 be reached.
 
-**Grant every permission duplexchat asks for.** A plugin can't see its grant
+**Grant every permission Chatwright asks for.** A plugin can't see its grant
 until after it says hello, and the engine refuses a hello that offers actions,
 sources or docks it wasn't granted — so with `actions:provide`,
-`sources:provide` or `docks:provide` left out, duplexchat can't connect.
+`sources:provide` or `docks:provide` left out, Chatwright can't connect.
 
 ## Managed: Castwright starts it
 
 Each release archive has a `castwright-plugin.toml` beside the executable. Put
-the archive's files in a folder named `duplexchat` in Castwright's plugins
+the archive's files in a folder named `chatwright` in Castwright's plugins
 folder:
 
 | OS | Folder |
 |---|---|
-| Linux | `~/.config/castwright/plugins/duplexchat/` |
-| macOS | `~/Library/Application Support/castwright/plugins/duplexchat/` |
-| Windows | `%APPDATA%\castwright\plugins\duplexchat\` |
+| Linux | `~/.config/castwright/plugins/chatwright/` |
+| macOS | `~/Library/Application Support/castwright/plugins/chatwright/` |
+| Windows | `%APPDATA%\castwright\plugins\chatwright\` |
 
-Then enable duplexchat in the booth's plugin manager. The engine starts it,
-watches it, and stops it on exit. duplexchat's `config.json`, `secrets.json`
-and `error.log` live in that folder too — or wherever `DUPLEXCHAT_DIR` points,
+Then enable Chatwright in the booth's plugin manager. The engine starts it,
+watches it, and stops it on exit. Chatwright's `config.json`, `secrets.json`
+and `error.log` live in that folder too — or wherever `CHATWRIGHT_DIR` points,
 so a copy you already use keeps its sources and sign-ins.
+
+**Upgrading from duplexchat.** Before 2.0 the plugin was `duplexchat`, in
+`plugins/duplexchat/`. Unpack 2.0 over that folder and rescan: Castwright
+accepts the old folder name for Chatwright and treats the old id as Chatwright.
+Scenes holding `plugin://duplexchat/overlay` still render, a chat provider set
+to `duplexchat` stays on Chatwright, the grant carries over, and
+`plugin.duplexchat.*` data is copied to `plugin.chatwright.*`. Each of those is
+saved under the new name the next time it's written. For a tidy folder, stop
+the engine, rename the folder to `plugins/chatwright/`, and start it again.
 
 On `plugin.shutdown` a managed copy exits within the 2 seconds the engine
 gives it. If the engine disappears without saying so, a managed copy waits
@@ -156,12 +165,12 @@ gives it. If the engine disappears without saying so, a managed copy waits
 
 ## Attached: it's already running
 
-When duplexchat already runs as a service — the streaming machine's systemd
+When Chatwright already runs as a service — the streaming machine's systemd
 unit, say — make a token for it in the plugin manager and save it to a file
-only you can read. Then start duplexchat with:
+only you can read. Then start Chatwright with:
 
 ```bash
-duplexchat --castwright --castwright-token-file /path/to/token
+chatwright --castwright --castwright-token-file /path/to/token
 ```
 
 `--castwright-api` points it at an engine that isn't on
@@ -176,5 +185,5 @@ once a minute.
 
 ## Not in this build
 
-Built with `-tags nocastwright`, duplexchat leaves the adapter out
+Built with `-tags nocastwright`, Chatwright leaves the adapter out
 completely. The flags still parse and say the mode is off.

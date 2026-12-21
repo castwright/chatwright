@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/ws/wstest"
+	"github.com/castwright/chatwright/internal/ws/wstest"
 )
 
 const wait = 2 * time.Second

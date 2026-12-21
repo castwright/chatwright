@@ -1,6 +1,6 @@
 # Setting up OBS
 
-OBS and duplexchat on the same machine is the simple case: two URLs and you're
+OBS and Chatwright on the same machine is the simple case: two URLs and you're
 done. A second OBS machine — a DJ rig next to the repair bench, say — takes a
 choice first, because the dock only answers the machine it runs on.
 
@@ -12,7 +12,7 @@ choice first, because the dock only answers the machine it runs on.
 
 ## OBS on the same machine
 
-Start duplexchat, then in OBS:
+Start Chatwright, then in OBS:
 
 | What | Where in OBS | URL |
 |---|---|---|
@@ -32,7 +32,7 @@ dock. Steps are in [SETUP-SENDING.md](SETUP-SENDING.md).
 ## A second OBS machine
 
 **The dock, the info panel and the setup page only work from the machine
-duplexchat runs on.** Requests from another address are refused — that's what
+Chatwright runs on.** Requests from another address are refused — that's what
 keeps someone else on the network from sending chat as you. So the question for
 the second machine is whether it needs to reply.
 
@@ -43,14 +43,14 @@ the second machine is whether it needs to reply.
 
 ### Its own copy
 
-duplexchat is one executable with no installer, so the DJ machine runs its own,
+Chatwright is one executable with no installer, so the DJ machine runs its own,
 independent of the bench's. This is the setup to use when that machine streams by
 itself.
 
 1. **Download the archive for that machine** from
-   [Releases](https://github.com/castwright/duplexchat/releases) — it can be a
+   [Releases](https://github.com/castwright/chatwright/releases) — it can be a
    different OS from the bench. Unpack it somewhere it can write: `config.json`,
-   `fonts/` and `error.log` land next to the executable (or in `DUPLEXCHAT_DIR`).
+   `fonts/` and `error.log` land next to the executable (or in `CHATWRIGHT_DIR`).
 2. **Sources:** add the DJ streams' links in the panel. To start from the
    bench's sources and presets instead, copy its `config.json` across before the
    first run. Nothing in it is tied to one machine — though a `"host"` set for
@@ -77,10 +77,10 @@ machine's sign-in separately ([the seven-day catch](SETUP-SENDING.md#the-seven-d
 
 ### Overlay only, over the network
 
-The bench machine runs duplexchat as usual, and the DJ machine's OBS pulls the
+The bench machine runs Chatwright as usual, and the DJ machine's OBS pulls the
 overlay from it. Nothing to install on the DJ machine.
 
-1. **On the bench machine**, stop duplexchat, set `"host": "0.0.0.0"` in its
+1. **On the bench machine**, stop Chatwright, set `"host": "0.0.0.0"` in its
    `config.json`, and start it again. The console prints the addresses it can
    now be reached on, like `http://192.168.1.20:3131/overlay`; the panel shows
    them too.
@@ -103,7 +103,7 @@ What comes with it and what doesn't:
 - **The address has to stay put.** If the bench machine's IP changes, the
   overlay goes blank. A DHCP reservation for it on the router fixes that for
   good.
-- **The overlay reconnects on its own** if duplexchat restarts on the bench —
+- **The overlay reconnects on its own** if Chatwright restarts on the bench —
   no need to refresh the source.
 - **Anyone on the network can read the overlay.** It's the same chat your
   viewers see, so that's usually fine. On a network you don't trust (a venue's
@@ -112,7 +112,7 @@ What comes with it and what doesn't:
 
 ## Checking it works
 
-Open the panel on the machine running duplexchat and press **Test messages**.
+Open the panel on the machine running Chatwright and press **Test messages**.
 They show up in every overlay pointed at it — the local one and, for the network
 setup, the DJ machine's — without going live.
 

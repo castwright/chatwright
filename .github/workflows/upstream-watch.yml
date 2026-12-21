@@ -52,7 +52,7 @@ jobs:
             echo "Updated #$open."
           else
             gh label create upstream -R "$GITHUB_REPOSITORY" --color C5DEF5 \
-              --description "Upstream multichat changed something duplexchat ports" 2>/dev/null || true
+              --description "Upstream multichat changed something Chatwright ports" 2>/dev/null || true
             gh issue create -R "$GITHUB_REPOSITORY" --label upstream \
               --title "Upstream YouTube code changed since the last port" --body-file "$body"
           fi

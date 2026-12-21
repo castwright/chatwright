@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/server"
+	"github.com/castwright/chatwright/internal/server"
 )
 
 // A new secret for the same client replaces the stored one and ends the

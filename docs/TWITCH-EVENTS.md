@@ -1,7 +1,7 @@
 # Twitch events
 
 Anonymous IRC gives you chat, subs, raids and cheers. It never tells you about follows,
-channel-point redemptions, hype trains, polls, predictions, shoutouts, charity donations or ad breaks. Twitch events fills that gap: duplexchat reads them from
+channel-point redemptions, hype trains, polls, predictions, shoutouts, charity donations or ad breaks. Twitch events fills that gap: Chatwright reads them from
 [EventSub](https://dev.twitch.tv/docs/eventsub/) over a WebSocket and shows them as lines in
 the chat, on the overlay and in the dock.
 
@@ -139,7 +139,7 @@ starts: …`, `prediction locks: …`).
 
 After a drop it reconnects on its own, waiting a little longer each time, up to 30 seconds.
 
-**One copy.** If two copies of duplexchat run from the same folder, only the one that owns
+**One copy.** If two copies of Chatwright run from the same folder, only the one that owns
 sending reads events. The other one's card says `Twitch events come from the copy of the
 server that owns sending.`
 

@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/jsjson"
-	"github.com/castwright/duplexchat/internal/secrets"
+	"github.com/castwright/chatwright/internal/jsjson"
+	"github.com/castwright/chatwright/internal/secrets"
 )
 
 const clientID = "fakeclientid0123456789abcdefgh"

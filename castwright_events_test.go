@@ -2,7 +2,7 @@ package main
 
 // Castwright events (#112) from the outside: the real binary reads a fake
 // YouTube and publishes its Super Chat and viewer count to a fake engine
-// that made duplexchat YouTube's events and viewers provider. No page is
+// that made Chatwright YouTube's events and viewers provider. No page is
 // open: the engine is reason enough to count viewers.
 
 import (
@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/castwright/castwrighttest"
-	"github.com/castwright/duplexchat/internal/golden"
+	"github.com/castwright/chatwright/internal/castwright/castwrighttest"
+	"github.com/castwright/chatwright/internal/golden"
 )
 
 // superChatPoll is a live chat poll with one Super Chat in it.
@@ -71,7 +71,7 @@ func TestCastwrightEventsFromTheBinary(t *testing.T) {
 	writeConfig(t, dir, map[string]any{"port": freePort(t), "sources": youtubeSources()})
 	tokenFile := filepath.Join(t.TempDir(), "token")
 	os.WriteFile(tokenFile, []byte(pluginToken), 0o600)
-	a := startArgs(t, dir, nil, "DUPLEXCHAT_YOUTUBE_ORIGIN="+fakeYouTube(t),
+	a := startArgs(t, dir, nil, "CHATWRIGHT_YOUTUBE_ORIGIN="+fakeYouTube(t),
 		"CASTWRIGHT_API="+engine.URL, "CASTWRIGHT_PLUGIN_TOKEN_FILE="+tokenFile, "CASTWRIGHT_PLUGIN_API=1")
 	if _, ok := engine.WaitConnected(10 * time.Second); !ok {
 		t.Fatalf("no hello:\n%s", a.out.String())
@@ -110,7 +110,7 @@ func TestCastwrightEventsFromTheBinary(t *testing.T) {
 	}
 }
 
-// Castwright's own conformance fake, with duplexchat as YouTube's events
+// Castwright's own conformance fake, with Chatwright as YouTube's events
 // and viewers provider: what it publishes must pass the engine's schemas.
 func TestCastwrightEventsConformance(t *testing.T) {
 	fake := os.Getenv("CASTWRIGHT_PLUGIN_FAKE")
@@ -120,7 +120,7 @@ func TestCastwrightEventsConformance(t *testing.T) {
 	if !castwrightBuilt {
 		t.Skip("built without Castwright mode")
 	}
-	plugin := filepath.Join(t.TempDir(), "duplexchat")
+	plugin := filepath.Join(t.TempDir(), "chatwright")
 	if err := os.CopyFS(plugin, os.DirFS("castwright")); err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +132,7 @@ func TestCastwrightEventsConformance(t *testing.T) {
 	cmd := exec.Command(fake, plugin, "--observe", "8",
 		"--providing", "chat.youtube,events.youtube,viewers.youtube",
 		"--expect", "stream-events.publish=1", "--expect", "data.set=1")
-	cmd.Env = append(append(os.Environ(), offline...), "DUPLEXCHAT_DIR="+plugin, "DUPLEXCHAT_YOUTUBE_ORIGIN="+fakeYouTube(t))
+	cmd.Env = append(append(os.Environ(), offline...), "CHATWRIGHT_DIR="+plugin, "CHATWRIGHT_YOUTUBE_ORIGIN="+fakeYouTube(t))
 	out := &syncBuf{}
 	cmd.Stdout, cmd.Stderr = out, out
 	err := cmd.Run()

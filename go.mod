@@ -1,4 +1,4 @@
-module github.com/castwright/duplexchat
+module github.com/castwright/chatwright
 
 go 1.27
 

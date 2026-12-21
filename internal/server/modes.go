@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/castwright/duplexchat/internal/gate"
+	"github.com/castwright/chatwright/internal/gate"
 )
 
 // GET /api/act/twitch/modes?source=<id>: a channel's chat settings as they

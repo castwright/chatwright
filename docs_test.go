@@ -14,11 +14,11 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/castwright/duplexchat/internal/server"
+	"github.com/castwright/chatwright/internal/server"
 )
 
 var (
-	repoBlob = regexp.MustCompile(`https://github\.com/castwright/duplexchat/blob/main/([^"'\s)#?]+)`)
+	repoBlob = regexp.MustCompile(`https://github\.com/castwright/chatwright/blob/main/([^"'\s)#?]+)`)
 	mdLink   = regexp.MustCompile(`\]\(([^)\s]+)\)`)
 	heading  = regexp.MustCompile(`(?m)^#{1,6} (.+)$`)
 )
@@ -158,7 +158,7 @@ func TestSetupPageLinksToThisRepositorysGuide(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const want = "https://github.com/castwright/duplexchat/blob/main/docs/SETUP-SENDING.md"
+	const want = "https://github.com/castwright/chatwright/blob/main/docs/SETUP-SENDING.md"
 	if !strings.Contains(string(b), `href="`+want+`"`) {
 		t.Errorf("setup.html doesn't link to %s", want)
 	}

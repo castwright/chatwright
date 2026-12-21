@@ -1,10 +1,10 @@
-// Package castwright is duplexchat's optional Castwright plugin mode
-// (#111): it connects to a Castwright engine as the plugin "duplexchat",
+// Package castwright is Chatwright's optional Castwright plugin mode
+// (#111): it connects to a Castwright engine as the plugin "chatwright",
 // says plugin.hello, and publishes what the feed carries to the engine's
 // chat stream. It's an adapter, not a fork. It reads the hub the way a page
 // does and nothing in the readers, the hub or the pages knows it exists.
 //
-// It's off unless the engine started duplexchat (CASTWRIGHT_API and
+// It's off unless the engine started Chatwright (CASTWRIGHT_API and
 // CASTWRIGHT_PLUGIN_TOKEN_FILE set) or --castwright asks for it. Off, it
 // starts no goroutines and opens no connections. The nocastwright build tag
 // leaves it out of the binary.
@@ -23,12 +23,12 @@ import (
 )
 
 // ID is the plugin id, the manifest's and the hello's.
-const ID = "duplexchat"
+const ID = "chatwright"
 
 // API is the plugin API major the adapter speaks.
 const API = "1"
 
-// DefaultAPI is where an attached duplexchat looks for the engine when
+// DefaultAPI is where an attached Chatwright looks for the engine when
 // --castwright-api isn't given.
 const DefaultAPI = "http://127.0.0.1:4466"
 
@@ -69,13 +69,13 @@ type Flags struct {
 // Resolve decides whether the adapter runs, from the environment the engine
 // sets for a plugin it starts and from the flags. The engine's variables
 // win: a managed copy also gets --castwright from its manifest. An error
-// means the person asked for it and it can't run; duplexchat carries on
+// means the person asked for it and it can't run; Chatwright carries on
 // without it.
 func Resolve(getenv func(string) string, f Flags) (Settings, error) {
 	api, tokenFile := getenv("CASTWRIGHT_API"), getenv("CASTWRIGHT_PLUGIN_TOKEN_FILE")
 	if api != "" && tokenFile != "" {
 		if majors := getenv("CASTWRIGHT_PLUGIN_API"); majors != "" && !speaks(majors) {
-			return Settings{}, fmt.Errorf("the engine speaks plugin API %s; this duplexchat speaks %s", majors, API)
+			return Settings{}, fmt.Errorf("the engine speaks plugin API %s; this Chatwright speaks %s", majors, API)
 		}
 		if err := checkAPI(api); err != nil {
 			return Settings{}, err
@@ -86,7 +86,7 @@ func Resolve(getenv func(string) string, f Flags) (Settings, error) {
 		return Settings{}, nil
 	}
 	if f.TokenFile == "" {
-		return Settings{}, errors.New("--castwright needs --castwright-token-file: the file holding the token the plugin manager made for duplexchat")
+		return Settings{}, errors.New("--castwright needs --castwright-token-file: the file holding the token the plugin manager made for chatwright")
 	}
 	api = f.API
 	if api == "" {

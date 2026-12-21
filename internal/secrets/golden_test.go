@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/castwright/duplexchat/internal/golden"
-	"github.com/castwright/duplexchat/internal/jsjson"
+	"github.com/castwright/chatwright/internal/golden"
+	"github.com/castwright/chatwright/internal/jsjson"
 )
 
 // Every case in testdata/secrets/cases leaves the same bytes on disk, and

@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/castwright/duplexchat/internal/hub"
-	"github.com/castwright/duplexchat/internal/server"
-	"github.com/castwright/duplexchat/internal/ytfeed"
+	"github.com/castwright/chatwright/internal/hub"
+	"github.com/castwright/chatwright/internal/server"
+	"github.com/castwright/chatwright/internal/ytfeed"
 )
 
 // castwrightBuilt says whether this build has Castwright plugin mode (#111).
@@ -40,7 +40,7 @@ type castwrightRun struct {
 
 func startCastwright(_ context.Context, r castwrightRun) (managed bool, counting func() bool) {
 	if r.flags.On || r.getenv("CASTWRIGHT_PLUGIN_TOKEN_FILE") != "" {
-		fmt.Fprintln(r.stderr, "Castwright mode is off: this build of duplexchat leaves it out (nocastwright).")
+		fmt.Fprintln(r.stderr, "Castwright mode is off: this build of Chatwright leaves it out (nocastwright).")
 	}
 	return false, func() bool { return false }
 }

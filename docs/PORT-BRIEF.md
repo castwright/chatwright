@@ -1,4 +1,4 @@
-# Port brief: megarohas_multichat (Node.js) to duplexchat (Go)
+# Port brief: megarohas_multichat (Node.js) to Chatwright (Go)
 
 Written 2026-11-22 as the input to research and planning. It is not the plan.
 Updated 2026-11-25 to describe the source at `29a9d2c`, the version running on
@@ -34,7 +34,7 @@ Twitch permissions the sign-in holds.
 
 - Rewrite the server in Go. The pages in `public/` stay HTML, CSS and
   browser JavaScript.
-- New standalone repository, `castwright/duplexchat`, public, not a GitHub fork.
+- New standalone repository, `castwright/chatwright`, public, not a GitHub fork.
 - MIT license, with megarohas's copyright notice kept beside Aaron's.
 - The reason for Go is distribution: one small static executable per platform,
   with the pages embedded, replacing the Node single-executable build chain.
@@ -180,7 +180,7 @@ byte-order-mark handling and the port fallback do not, so they need new tests.
 
 ## 7. Open
 
-1. **Drop-in compatibility.** Should duplexchat read the Node version's
+1. **Drop-in compatibility.** Should Chatwright read the Node version's
    `config.json` and `secrets.json` unchanged? Proposed yes; it decides how
    much freedom the data model has.
 2. **`--window` mode.** The source can launch the panel in an app-style
@@ -218,8 +218,8 @@ byte-order-mark handling and the port fallback do not, so they need new tests.
 On the machine where Claude Code runs:
 
 ```bash
-git clone https://github.com/castwright/duplexchat ~/Code/duplexchat
-cd ~/Code/duplexchat
+git clone https://github.com/castwright/chatwright ~/Code/chatwright
+cd ~/Code/chatwright
 ~/Code/claude-project-kit/bootstrap.sh
 ```
 

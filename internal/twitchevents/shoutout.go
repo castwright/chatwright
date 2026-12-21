@@ -6,14 +6,14 @@ import (
 	"math"
 	"strings"
 
-	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/chatwright/internal/app"
 )
 
 // Shoutouts received and charity donations (#110 step 9).
 
 // shoutout is channel.shoutout.receive v1: another channel gave yours a
 // shoutout. Twitch doesn't send it every time (not when the shoutout isn't
-// posted to the activity feed). A duplexchat kind, not forwarded.
+// posted to the activity feed). A Chatwright kind, not forwarded.
 func (c *Client) shoutout(w want, id string, raw json.RawMessage) {
 	var e struct {
 		UserID    string `json:"from_broadcaster_user_id"`

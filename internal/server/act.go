@@ -8,9 +8,9 @@ import (
 	"regexp"
 	"unicode/utf8"
 
-	"github.com/castwright/duplexchat/internal/actions"
-	"github.com/castwright/duplexchat/internal/gate"
-	"github.com/castwright/duplexchat/internal/jsjson"
+	"github.com/castwright/chatwright/internal/actions"
+	"github.com/castwright/chatwright/internal/gate"
+	"github.com/castwright/chatwright/internal/jsjson"
 )
 
 // Channel actions for the owner (#109): POST /api/act/<platform>/<action>,

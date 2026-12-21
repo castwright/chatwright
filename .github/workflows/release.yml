@@ -64,9 +64,9 @@ jobs:
           GOARCH: ${{ matrix.goarch }}
         run: |
           ver="${TAG#v}"
-          name="duplexchat_${ver}_${GOOS}_${GOARCH}"
-          bin=duplexchat
-          [ "$GOOS" = windows ] && bin=duplexchat.exe
+          name="chatwright_${ver}_${GOOS}_${GOARCH}"
+          bin=chatwright
+          [ "$GOOS" = windows ] && bin=chatwright.exe
           mkdir -p "dist/$name"
           go build -trimpath -ldflags "-s -w -X main.version=${ver}" -o "dist/$name/$bin" .
           cp LICENSE README.md "dist/$name/"
@@ -146,9 +146,9 @@ jobs:
           GOARCH: ${{ matrix.goarch }}
         run: |
           ver="${TAG#v}"
-          name="duplexchat_${ver}_darwin_${GOARCH}"
+          name="chatwright_${ver}_darwin_${GOARCH}"
           mkdir -p "dist/$name"
-          go build -trimpath -ldflags "-s -w -X main.version=${ver}" -o "dist/$name/duplexchat" .
+          go build -trimpath -ldflags "-s -w -X main.version=${ver}" -o "dist/$name/chatwright" .
           cp LICENSE README.md "dist/$name/"
           # Castwright plugin manifest (#111), stamped with this version
           cp -R castwright/. "dist/$name/"
@@ -161,7 +161,7 @@ jobs:
         env:
           MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
           MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
-        run: .github/scripts/macos-sign.sh "dist/$NAME/duplexchat"
+        run: .github/scripts/macos-sign.sh "dist/$NAME/chatwright"
       - name: Notarize
         if: env.SIGN == 'true'
         env:
@@ -174,7 +174,7 @@ jobs:
           printf '%s' "$APPLE_API_KEY" | base64 --decode > "$key"
           # a bare binary can't be stapled; Gatekeeper looks the ticket up
           # online the first time it runs
-          ditto -c -k --keepParent "dist/$NAME/duplexchat" "$RUNNER_TEMP/notarize.zip"
+          ditto -c -k --keepParent "dist/$NAME/chatwright" "$RUNNER_TEMP/notarize.zip"
           # notarytool exits non-zero on a rejected submission; carry on so
           # the reason gets printed, and let the status decide
           out="$(xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --key "$key" --key-id "$APPLE_API_KEY_ID" \
@@ -216,7 +216,7 @@ jobs:
           merge-multiple: true
       - name: Checksums
         working-directory: dist
-        run: sha256sum duplexchat_* > SHA256SUMS && cat SHA256SUMS
+        run: sha256sum chatwright_* > SHA256SUMS && cat SHA256SUMS
       - name: Upload to the release
         env:
           GH_TOKEN: ${{ github.token }}

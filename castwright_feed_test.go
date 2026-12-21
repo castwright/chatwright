@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/castwright/castwrighttest"
-	"github.com/castwright/duplexchat/internal/golden"
+	"github.com/castwright/chatwright/internal/castwright/castwrighttest"
+	"github.com/castwright/chatwright/internal/golden"
 )
 
 func TestCastwrightYouTubeFeedFromTheBinary(t *testing.T) {
@@ -60,7 +60,7 @@ func TestCastwrightYouTubeFeedFromTheBinary(t *testing.T) {
 	writeConfig(t, dir, map[string]any{"port": freePort(t), "sources": youtubeSources()})
 	tokenFile := filepath.Join(t.TempDir(), "token")
 	os.WriteFile(tokenFile, []byte(pluginToken), 0o600)
-	a := startArgs(t, dir, nil, "DUPLEXCHAT_YOUTUBE_ORIGIN="+yt.URL,
+	a := startArgs(t, dir, nil, "CHATWRIGHT_YOUTUBE_ORIGIN="+yt.URL,
 		"CASTWRIGHT_API="+engine.URL, "CASTWRIGHT_PLUGIN_TOKEN_FILE="+tokenFile, "CASTWRIGHT_PLUGIN_API=1")
 	conn, ok := engine.WaitConnected(10 * time.Second)
 	if !ok {
@@ -135,7 +135,7 @@ func TestCastwrightYouTubeFeedFromTheBinary(t *testing.T) {
 	}
 }
 
-// castwright#555, as it happened on 2026-12-16: duplexchat's list reads one
+// castwright#555, as it happened on 2026-12-16: Chatwright's list reads one
 // channel's broadcast (AAAAAAAAAAA), the engine goes live on another
 // channel's Unlisted broadcast that no source reads. Its chat used to be
 // dropped; now it's published, and the configured source's chat page waits
@@ -176,7 +176,7 @@ func TestCastwrightFeedFollowsTheEnginesUnlistedBroadcastFromTheBinary(t *testin
 	writeConfig(t, dir, map[string]any{"port": freePort(t), "sources": youtubeSources()})
 	tokenFile := filepath.Join(t.TempDir(), "token")
 	os.WriteFile(tokenFile, []byte(pluginToken), 0o600)
-	a := startArgs(t, dir, nil, "DUPLEXCHAT_YOUTUBE_ORIGIN="+yt.URL,
+	a := startArgs(t, dir, nil, "CHATWRIGHT_YOUTUBE_ORIGIN="+yt.URL,
 		"CASTWRIGHT_API="+engine.URL, "CASTWRIGHT_PLUGIN_TOKEN_FILE="+tokenFile, "CASTWRIGHT_PLUGIN_API=1")
 	conn, ok := engine.WaitConnected(10 * time.Second)
 	if !ok {

@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/twitchsend"
-	"github.com/castwright/duplexchat/internal/ws/wstest"
+	"github.com/castwright/chatwright/internal/twitchsend"
+	"github.com/castwright/chatwright/internal/ws/wstest"
 )
 
 func TestTwitchEventsFromTheBinary(t *testing.T) {
@@ -53,7 +53,7 @@ func TestTwitchEventsFromTheBinary(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "secrets.json"), []byte(sec), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	env := []string{"DUPLEXCHAT_DIR=" + dir, "DUPLEXCHAT_TWITCH_HTTP=" + helix.URL, "DUPLEXCHAT_TWITCH_EVENTSUB=" + eventsub.URL}
+	env := []string{"CHATWRIGHT_DIR=" + dir, "CHATWRIGHT_TWITCH_HTTP=" + helix.URL, "CHATWRIGHT_TWITCH_EVENTSUB=" + eventsub.URL}
 	a := startIn(t, dir, env...)
 
 	var conn *wstest.Conn

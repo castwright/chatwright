@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/castwright/duplexchat/internal/hub"
+	"github.com/castwright/chatwright/internal/hub"
 )
 
 func msg(id, source, author string, r *hub.Ref) hub.Msg {

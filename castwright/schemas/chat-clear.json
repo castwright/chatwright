@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "chat.clear params",
-  "description": "Clear chat from duplexchat's overlay and dock, and from the engine's chat stream: one platform's, or both when platform is left out. Nothing is deleted on Twitch or YouTube.",
+  "description": "Clear chat from Chatwright's overlay and dock, and from the engine's chat stream: one platform's, or both when platform is left out. Nothing is deleted on Twitch or YouTube.",
   "type": "object",
   "additionalProperties": false,
   "properties": {

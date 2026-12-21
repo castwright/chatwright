@@ -6,10 +6,10 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/chatwright/internal/app"
 )
 
-// TwitchEvents is the panel's Twitch events card (duplexchat only; multichat
+// TwitchEvents is the panel's Twitch events card (Chatwright only; multichat
 // has no such route, so /api/state stays as it was).
 type TwitchEvents interface {
 	TwitchEvents() app.TwitchEventsState

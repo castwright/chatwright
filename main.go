@@ -1,4 +1,4 @@
-// duplexchat merges Twitch and YouTube live chat into one OBS overlay.
+// Chatwright merges Twitch and YouTube live chat into one OBS overlay.
 // It's a Go port of megarohas_multichat; see docs/PORT-BRIEF.md.
 package main
 
@@ -16,24 +16,24 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/actions"
-	"github.com/castwright/duplexchat/internal/app"
-	"github.com/castwright/duplexchat/internal/applog"
-	"github.com/castwright/duplexchat/internal/config"
-	"github.com/castwright/duplexchat/internal/emotes"
-	"github.com/castwright/duplexchat/internal/gate"
-	"github.com/castwright/duplexchat/internal/hub"
-	"github.com/castwright/duplexchat/internal/secrets"
-	"github.com/castwright/duplexchat/internal/server"
-	"github.com/castwright/duplexchat/internal/sources"
-	"github.com/castwright/duplexchat/internal/twitch"
-	"github.com/castwright/duplexchat/internal/twitchevents"
-	"github.com/castwright/duplexchat/internal/twitchsend"
-	"github.com/castwright/duplexchat/internal/viewers"
-	"github.com/castwright/duplexchat/internal/window"
-	"github.com/castwright/duplexchat/internal/youtube"
-	"github.com/castwright/duplexchat/internal/youtubesend"
-	"github.com/castwright/duplexchat/internal/ytfeed"
+	"github.com/castwright/chatwright/internal/actions"
+	"github.com/castwright/chatwright/internal/app"
+	"github.com/castwright/chatwright/internal/applog"
+	"github.com/castwright/chatwright/internal/config"
+	"github.com/castwright/chatwright/internal/emotes"
+	"github.com/castwright/chatwright/internal/gate"
+	"github.com/castwright/chatwright/internal/hub"
+	"github.com/castwright/chatwright/internal/secrets"
+	"github.com/castwright/chatwright/internal/server"
+	"github.com/castwright/chatwright/internal/sources"
+	"github.com/castwright/chatwright/internal/twitch"
+	"github.com/castwright/chatwright/internal/twitchevents"
+	"github.com/castwright/chatwright/internal/twitchsend"
+	"github.com/castwright/chatwright/internal/viewers"
+	"github.com/castwright/chatwright/internal/window"
+	"github.com/castwright/chatwright/internal/youtube"
+	"github.com/castwright/chatwright/internal/youtubesend"
+	"github.com/castwright/chatwright/internal/ytfeed"
 )
 
 // version is set at release with -ldflags "-X main.version=…".
@@ -44,14 +44,14 @@ func main() {
 }
 
 func run(args []string, getenv func(string) string, stdout, stderr io.Writer) int {
-	flags := flag.NewFlagSet("duplexchat", flag.ContinueOnError)
+	flags := flag.NewFlagSet("chatwright", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	showVersion := flags.Bool("version", false, "print the version and exit")
 	openWindow := flags.Bool("window", false, "open the control panel in an app window")
 	var cw castwrightFlags
-	flags.BoolVar(&cw.On, "castwright", false, "connect to a Castwright engine as a plugin (attached; the engine sets this up itself when it starts duplexchat)")
+	flags.BoolVar(&cw.On, "castwright", false, "connect to a Castwright engine as a plugin (attached; the engine sets this up itself when it starts Chatwright)")
 	flags.StringVar(&cw.API, "castwright-api", "", "the Castwright engine's address (default http://127.0.0.1:4466)")
-	flags.StringVar(&cw.TokenFile, "castwright-token-file", "", "the file holding the plugin token Castwright's plugin manager made for duplexchat")
+	flags.StringVar(&cw.TokenFile, "castwright-token-file", "", "the file holding the plugin token Castwright's plugin manager made for chatwright")
 	if err := flags.Parse(args); err != nil {
 		return 2
 	}
@@ -116,10 +116,10 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	// that isn't in the list (castwright#555).
 	ytFeed.SetFallback(func(video string, ch ytfeed.Channel) app.Handlers { return chats.EngineYouTube(video, ch.Title) })
 	chats = &app.App{Store: store, Hub: feed, Readers: map[string]app.Factory{
-		// DUPLEXCHAT_TWITCH_IRC points the reader at another IRC server (tests)
-		"twitch": twitch.Factory(emotes.New().For, getenv("DUPLEXCHAT_TWITCH_IRC")),
-		// DUPLEXCHAT_YOUTUBE_ORIGIN points the reader at another YouTube (tests)
-		"youtube": youtube.GatedFactory(getenv("DUPLEXCHAT_YOUTUBE_ORIGIN"), ytFeed),
+		// CHATWRIGHT_TWITCH_IRC points the reader at another IRC server (tests)
+		"twitch": twitch.Factory(emotes.New().For, getenv("CHATWRIGHT_TWITCH_IRC")),
+		// CHATWRIGHT_YOUTUBE_ORIGIN points the reader at another YouTube (tests)
+		"youtube": youtube.GatedFactory(getenv("CHATWRIGHT_YOUTUBE_ORIGIN"), ytFeed),
 	}}
 	// Every source's messages, by feed ID, for channel actions (#109).
 	refs := actions.NewIndex(actions.IndexCap)
@@ -131,9 +131,9 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		return l.Video, l.Channel.ID, l.Channel.Title, ok
 	}
 
-	// DUPLEXCHAT_TWITCH_HTTP points sending at another Twitch (tests): both
+	// CHATWRIGHT_TWITCH_HTTP points sending at another Twitch (tests): both
 	// id.twitch.tv and api.twitch.tv at one origin
-	twitchHTTP := getenv("DUPLEXCHAT_TWITCH_HTTP")
+	twitchHTTP := getenv("CHATWRIGHT_TWITCH_HTTP")
 	// A sign-in or sign-out changes what the count can say: ask again now
 	// instead of leaving the old answer up until the next tick. Nobody
 	// watching, nobody to tell: the first page to connect asks anyway.
@@ -170,8 +170,8 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	})
 	if sendLock.Held {
 		events = &twitchevents.Client{
-			// DUPLEXCHAT_TWITCH_EVENTSUB points it at another EventSub (tests)
-			URL: getenv("DUPLEXCHAT_TWITCH_EVENTSUB"), APIBase: twitchHTTP,
+			// CHATWRIGHT_TWITCH_EVENTSUB points it at another EventSub (tests)
+			URL: getenv("CHATWRIGHT_TWITCH_EVENTSUB"), APIBase: twitchHTTP,
 			Token: twitchSender, Handlers: chats.TwitchSource, Kinds: store.TwitchEvents,
 			Status: chats.SetTwitchEventsStatus, Log: log.Write,
 		}
@@ -183,7 +183,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		chats.TwitchEventsChanged = func([]string) { chats.SetTwitchEventsStatus("offline", elsewhere) }
 	}
 	youtubeSender := youtubesend.New(youtubesend.Options{
-		Store: vault, Endpoints: googleEndpoints(getenv("DUPLEXCHAT_GOOGLE_HTTP")), OnAuthChange: viewersStale,
+		Store: vault, Endpoints: googleEndpoints(getenv("CHATWRIGHT_GOOGLE_HTTP")), OnAuthChange: viewersStale,
 		GetViewerSource: store.YouTubeViewers, SetViewerSource: store.SetYouTubeViewers,
 	})
 	// a YouTube chat just connected, maybe to a broadcast that just started
@@ -198,7 +198,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	if cfg.YouTubeViewers == "api" {
 		interval = 60 * time.Second
 	}
-	youtubeOrigin := getenv("DUPLEXCHAT_YOUTUBE_ORIGIN")
+	youtubeOrigin := getenv("CHATWRIGHT_YOUTUBE_ORIGIN")
 	counts = viewers.New(viewers.Options{
 		ListSources: chats.ViewerSources,
 		Twitch: func(ctx context.Context, logins []string) (viewers.Twitch, error) {
@@ -332,7 +332,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 }
 
 // googleEndpoints points YouTube sending at another Google (tests):
-// DUPLEXCHAT_GOOGLE_HTTP serves /o/oauth2/v2/auth, /token, /revoke and
+// CHATWRIGHT_GOOGLE_HTTP serves /o/oauth2/v2/auth, /token, /revoke and
 // /youtube/v3. "" is the real Google.
 func googleEndpoints(base string) youtubesend.Endpoints {
 	if base == "" {

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/castwright/duplexchat/internal/sources"
+	"github.com/castwright/chatwright/internal/sources"
 )
 
 func TestTwitchEventsCard(t *testing.T) {

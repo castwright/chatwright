@@ -33,8 +33,8 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/castwright/duplexchat/internal/jsjson"
-	"github.com/castwright/duplexchat/internal/oauth"
+	"github.com/castwright/chatwright/internal/jsjson"
+	"github.com/castwright/chatwright/internal/oauth"
 )
 
 // EventsScopes is what Twitch events need, space-separated like Scopes.

@@ -37,7 +37,7 @@ done
 # shellcheck disable=SC2016 # literal backticks: Markdown code
 cat <<BODY
 <!-- upstream-watch -->
-multichat's YouTube code has changed since duplexchat's port (\`${since:0:7}\`). These commits touch $(printf '`%s` ' "${paths[@]}" | sed 's/ $//; s/` `/` or `/g'), the parts that read YouTube's undocumented internal API:
+multichat's YouTube code has changed since Chatwright's port (\`${since:0:7}\`). These commits touch $(printf '`%s` ' "${paths[@]}" | sed 's/ $//; s/` `/` or `/g'), the parts that read YouTube's undocumented internal API:
 $found
 To close this, port what applies, move \`.github/upstream-ported\` to the commit ported up to, and close the issue. Found by the weekly upstream watch (\`.github/workflows/upstream-watch.yml\`).
 BODY

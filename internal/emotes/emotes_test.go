@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/golden"
+	"github.com/castwright/chatwright/internal/golden"
 )
 
 // fake serves canned responses keyed by the real URL they stand for.

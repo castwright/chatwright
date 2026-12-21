@@ -7,7 +7,7 @@
   "bootstrap-sha": "6788fd56dbf3a70443d1c51c47537fa3c2741e6f",
   "packages": {
     ".": {
-      "package-name": "duplexchat",
+      "package-name": "chatwright",
       "initial-version": "0.1.0",
       "changelog-path": "CHANGELOG.md",
       "changelog-sections": [

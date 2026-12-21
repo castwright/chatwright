@@ -21,7 +21,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/jsjson"
+	"github.com/castwright/chatwright/internal/jsjson"
 )
 
 const posix = runtime.GOOS != "windows"

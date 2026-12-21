@@ -1,5 +1,5 @@
 // Package ws is a small WebSocket client (RFC 6455) on the standard
-// library. It does only what duplexchat needs: dial one server, read text
+// library. It does only what Chatwright needs: dial one server, read text
 // messages, send the odd text message, answer pings and close. There are no
 // extensions, no subprotocols, no binary messages and no server side.
 //

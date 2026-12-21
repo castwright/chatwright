@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/castwright/duplexchat/internal/gate"
-	"github.com/castwright/duplexchat/internal/targets"
+	"github.com/castwright/chatwright/internal/gate"
+	"github.com/castwright/chatwright/internal/targets"
 )
 
 // MaxText is the longest reply the dock may send (multichat MAX_TEXT).

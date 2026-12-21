@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/castwright/duplexchat/internal/castwright"
-	"github.com/castwright/duplexchat/internal/hub"
-	"github.com/castwright/duplexchat/internal/server"
-	"github.com/castwright/duplexchat/internal/ytfeed"
+	"github.com/castwright/chatwright/internal/castwright"
+	"github.com/castwright/chatwright/internal/hub"
+	"github.com/castwright/chatwright/internal/server"
+	"github.com/castwright/chatwright/internal/ytfeed"
 )
 
 // castwrightBuilt says whether this build has Castwright plugin mode (#111).

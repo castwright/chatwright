@@ -26,11 +26,11 @@ import (
 var binary string
 
 func TestMain(m *testing.M) {
-	dir, err := os.MkdirTemp("", "duplexchat-bin-")
+	dir, err := os.MkdirTemp("", "chatwright-bin-")
 	if err != nil {
 		panic(err)
 	}
-	binary = filepath.Join(dir, "duplexchat")
+	binary = filepath.Join(dir, "chatwright")
 	if runtime.GOOS == "windows" {
 		binary += ".exe"
 	}
@@ -85,12 +85,12 @@ func start(t *testing.T, config map[string]any, env ...string) *instance {
 			t.Fatal(err)
 		}
 	}
-	return startIn(t, dir, append([]string{"DUPLEXCHAT_DIR=" + dir}, env...)...)
+	return startIn(t, dir, append([]string{"CHATWRIGHT_DIR=" + dir}, env...)...)
 }
 
 // offline keeps the binary off the internet: Twitch and YouTube go
 // to a port nothing listens on.
-var offline = []string{"DUPLEXCHAT_TWITCH_IRC=127.0.0.1:1", "DUPLEXCHAT_TWITCH_HTTP=http://127.0.0.1:1", "DUPLEXCHAT_GOOGLE_HTTP=http://127.0.0.1:1", "DUPLEXCHAT_YOUTUBE_ORIGIN=http://127.0.0.1:1", "DUPLEXCHAT_TWITCH_EVENTSUB=ws://127.0.0.1:1/ws"}
+var offline = []string{"CHATWRIGHT_TWITCH_IRC=127.0.0.1:1", "CHATWRIGHT_TWITCH_HTTP=http://127.0.0.1:1", "CHATWRIGHT_GOOGLE_HTTP=http://127.0.0.1:1", "CHATWRIGHT_YOUTUBE_ORIGIN=http://127.0.0.1:1", "CHATWRIGHT_TWITCH_EVENTSUB=ws://127.0.0.1:1/ws"}
 
 func startIn(t *testing.T, dir string, env ...string) *instance {
 	t.Helper()
@@ -376,7 +376,7 @@ func TestBadPortExits(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"port":"not a port"}`), 0o644)
 	cmd := exec.Command(binary)
-	cmd.Env = append(os.Environ(), "DUPLEXCHAT_DIR="+dir)
+	cmd.Env = append(os.Environ(), "CHATWRIGHT_DIR="+dir)
 	out, err := cmd.CombinedOutput()
 	if ee, ok := err.(*exec.ExitError); !ok || ee.ExitCode() != 1 {
 		t.Fatalf("exit: %v\n%s", err, out)
@@ -591,11 +591,11 @@ func TestSecondCopyDoesNotSend(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "config.json"), b, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	first := startIn(t, dir, "DUPLEXCHAT_DIR="+dir)
+	first := startIn(t, dir, "CHATWRIGHT_DIR="+dir)
 	if strings.Contains(first.out.String(), "Sending is off") {
 		t.Fatalf("first copy can't send:\n%s", first.out.String())
 	}
-	second := startIn(t, dir, "DUPLEXCHAT_DIR="+dir)
+	second := startIn(t, dir, "CHATWRIGHT_DIR="+dir)
 	want := fmt.Sprintf("  Sending is off in this copy: another copy of the server (process %d) is already running from this folder and owns sending. Use that one's dock, or stop it.\n", first.cmd.Process.Pid)
 	if !strings.Contains(second.out.String(), want) {
 		t.Fatalf("second banner:\n%s", second.out.String())
@@ -687,8 +687,8 @@ func TestDockTargetPickIsShownAndSaved(t *testing.T) {
 // The second copy's session says sending is off, and why, on each platform.
 func TestSecondCopySessionSaysWhy(t *testing.T) {
 	dir := t.TempDir()
-	first := startIn(t, dir, "DUPLEXCHAT_DIR="+dir)
-	second := startIn(t, dir, "DUPLEXCHAT_DIR="+dir)
+	first := startIn(t, dir, "CHATWRIGHT_DIR="+dir)
+	second := startIn(t, dir, "CHATWRIGHT_DIR="+dir)
 	_, _, body := second.get(t, "/api/dock/session", "")
 	want := fmt.Sprintf(`"detail":"Sending is off in this copy: another copy of the server (process %d) is already running`, first.cmd.Process.Pid)
 	if strings.Count(body, want) != 2 || strings.Contains(body, `"available":true`) {
@@ -745,8 +745,8 @@ func TestSendNullBodyIs400(t *testing.T) {
 // even for a redirect-shaped visit.
 func TestSetupFromBinary(t *testing.T) {
 	dir := t.TempDir()
-	first := startIn(t, dir, "DUPLEXCHAT_DIR="+dir)
-	second := startIn(t, dir, "DUPLEXCHAT_DIR="+dir)
+	first := startIn(t, dir, "CHATWRIGHT_DIR="+dir)
+	second := startIn(t, dir, "CHATWRIGHT_DIR="+dir)
 	tok1, tok2 := first.token(t), second.token(t)
 
 	code, body := first.do(t, "GET", "/api/setup/state", map[string]string{"x-dock-token": tok1}, "")
@@ -937,7 +937,7 @@ func TestBinaryUserOverlayCSS(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "overlay.css"), []byte(":root { --radius: 0; } /* mine */"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	a := startIn(t, dir, "DUPLEXCHAT_DIR="+dir)
+	a := startIn(t, dir, "CHATWRIGHT_DIR="+dir)
 	if code, _, body := a.get(t, "/overlay.css", ""); code != 200 || !strings.Contains(body, "/* mine */") {
 		t.Fatalf("/overlay.css: %d %q, want the app folder's file", code, body)
 	}

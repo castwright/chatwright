@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/config"
-	"github.com/castwright/duplexchat/internal/hub"
-	"github.com/castwright/duplexchat/internal/sources"
+	"github.com/castwright/chatwright/internal/config"
+	"github.com/castwright/chatwright/internal/hub"
+	"github.com/castwright/chatwright/internal/sources"
 )
 
 type fakeAdapter struct {

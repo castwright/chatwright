@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/hub"
-	"github.com/castwright/duplexchat/internal/sources"
+	"github.com/castwright/chatwright/internal/hub"
+	"github.com/castwright/chatwright/internal/sources"
 )
 
 var a0 = time.UnixMilli(1700000000000)

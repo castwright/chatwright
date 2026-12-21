@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/castwright/duplexchat/internal/app"
+	"github.com/castwright/chatwright/internal/app"
 )
 
 const (

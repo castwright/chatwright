@@ -16,9 +16,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/castwright/duplexchat/internal/config"
-	"github.com/castwright/duplexchat/internal/info"
-	"github.com/castwright/duplexchat/internal/targets"
+	"github.com/castwright/chatwright/internal/config"
+	"github.com/castwright/chatwright/internal/info"
+	"github.com/castwright/chatwright/internal/targets"
 )
 
 // ErrNotAStream is the panel's answer to a link that isn't Twitch or YouTube.

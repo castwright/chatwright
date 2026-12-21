@@ -1,6 +1,6 @@
 # Build output
-/duplexchat
-/duplexchat.exe
+/chatwright
+/chatwright.exe
 /dist/
 *.test
 *.out

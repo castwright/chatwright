@@ -1,11 +1,11 @@
-// Package server is duplexchat's HTTP server. For now it serves the
+// Package server is Chatwright's HTTP server. For now it serves the
 // carried-over pages; the SSE feed, config and APIs land with #4.
 package server
 
 import (
 	"errors"
-	"github.com/castwright/duplexchat/internal/info"
-	"github.com/castwright/duplexchat/internal/targets"
+	"github.com/castwright/chatwright/internal/info"
+	"github.com/castwright/chatwright/internal/targets"
 	"io/fs"
 	"net/http"
 	"os"
