@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/castwright/duplexchat/compare/v1.21.0...v2.0.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* rename duplexchat to Chatwright (refs #210)
+
+### Features
+
+* rename duplexchat to Chatwright (refs [#210](https://github.com/castwright/duplexchat/issues/210)) ([0d91e2f](https://github.com/castwright/duplexchat/commit/0d91e2f4bd739757e5c5a9448d492971c8b3fd17))
+
 ## [1.21.0](https://github.com/castwright/duplexchat/compare/v1.20.0...v1.21.0) (2026-12-21)
 
 
