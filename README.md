@@ -114,10 +114,11 @@ changed. The files, port and URLs are the same, so an upgrade is a swap:
 are, beside the executable. `DUPLEXCHAT_DIR` still works if you set it. The
 overlay and dock URLs in OBS don't change.
 
-As a Castwright plugin, the folder becomes `plugins/chatwright/`. Castwright
-treats the old `duplexchat` id as Chatwright for one release: scenes holding
-`plugin://duplexchat/overlay` keep working, the chat provider stays put, and
-the grant carries over. See [With Castwright](#with-castwright).
+As a Castwright plugin, unpack 2.0 over the old `plugins/duplexchat/` folder
+and rescan. Castwright treats the old `duplexchat` id as Chatwright: scenes
+holding `plugin://duplexchat/overlay` keep working, the chat provider stays put,
+the grant carries over, and its data keys are copied across. See
+[With Castwright](#with-castwright).
 
 ## Coming from multichat
 

@@ -151,10 +151,13 @@ and `error.log` live in that folder too — or wherever `CHATWRIGHT_DIR` points,
 so a copy you already use keeps its sources and sign-ins.
 
 **Upgrading from duplexchat.** Before 2.0 the plugin was `duplexchat`, in
-`plugins/duplexchat/`. Unpack 2.0 over that folder and rescan. Castwright moves
-the folder to `plugins/chatwright/` and treats the old id as Chatwright for one
-release. Scenes holding `plugin://duplexchat/overlay` still render, a chat
-provider set to `duplexchat` stays on Chatwright, and the grant carries over.
+`plugins/duplexchat/`. Unpack 2.0 over that folder and rescan: Castwright
+accepts the old folder name for Chatwright and treats the old id as Chatwright.
+Scenes holding `plugin://duplexchat/overlay` still render, a chat provider set
+to `duplexchat` stays on Chatwright, the grant carries over, and
+`plugin.duplexchat.*` data is copied to `plugin.chatwright.*`. Each of those is
+saved under the new name the next time it's written. For a tidy folder, stop
+the engine, rename the folder to `plugins/chatwright/`, and start it again.
 
 On `plugin.shutdown` a managed copy exits within the 2 seconds the engine
 gives it. If the engine disappears without saying so, a managed copy waits
