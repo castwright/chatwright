@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.21.0](https://github.com/castwright/duplexchat/compare/v1.20.0...v1.21.0) (2026-12-21)
+
+
+### Features
+
+* **overlay:** a raid countdown on the overlay and in the dock ([3724ff8](https://github.com/castwright/duplexchat/commit/3724ff8084e39a5d38b62d2da860ac34c1fc402f))
+
 ## [1.20.0](https://github.com/castwright/duplexchat/compare/v1.19.0...v1.20.0) (2026-12-20)
 
 
