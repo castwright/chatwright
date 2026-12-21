@@ -323,3 +323,21 @@ img.badge { border-radius: 3px; }
 /* room for the bar: the chat column stops short of it */
 body.has-vbar #chat { padding-top: calc(10px + var(--vbar-h, 0px)); }
 body.has-vbar.vbar-bottom #chat { padding-top: 10px; padding-bottom: calc(10px + var(--vbar-h, 0px)); }
+
+/* ============================================================
+   Raid countdown (#109): "Raiding name 1:12" while Twitch counts a
+   raid down, started from the dock. At the top, under the viewer
+   bar if that's at the top too; at the bottom with ?dir=top.
+   ?raid=0 on the overlay URL hides it. Its rules are in overlay.html,
+   so an overlay.css saved before it existed still shows it; restyle it
+   with these variables, or with .raid / .rto / .rleft here.
+   ============================================================ */
+:root {
+  --raid-bg: rgba(119, 44, 232, 0.9);  /* Twitch purple */
+  --raid-color: #ffffff;
+  --raid-accent: #ffe27a;              /* the time left */
+  --raid-pad: 8px 14px;
+  --raid-radius: 10px;
+  --raid-margin: 10px;
+  --raid-weight: 700;
+}

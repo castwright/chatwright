@@ -4,13 +4,46 @@
 <meta charset="utf-8">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <title>duplexchat — overlay</title>
+<style>
+  /* the raid countdown's own rules (#109), here so an overlay.css saved
+     before it existed still shows it; overlay.css and themes restyle it */
+  .raid {
+    position: fixed;
+    left: var(--raid-margin, 10px);
+    right: var(--raid-margin, 10px);
+    top: var(--raid-margin, 10px);
+    z-index: 6;
+    display: flex;
+    align-items: baseline;
+    gap: 0.4em;
+    padding: var(--raid-pad, 8px 14px);
+    background: var(--raid-bg, rgba(119, 44, 232, 0.9));
+    color: var(--raid-color, #ffffff);
+    border-radius: var(--raid-radius, 10px);
+    box-shadow: var(--shadow, 0 1px 4px rgba(0, 0, 0, 0.35));
+    font-family: var(--font, "Segoe UI", system-ui, sans-serif);
+    font-size: var(--size, 17px);
+    font-weight: var(--raid-weight, 700);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .raid[hidden] { display: none; }
+  .raid .rto { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .raid .rleft { margin-left: auto; color: var(--raid-accent, #ffe27a); font-variant-numeric: tabular-nums; }
+  body.has-vbar:not(.vbar-bottom) .raid { top: calc(var(--raid-margin, 10px) + var(--vbar-h, 0px)); }
+  body.dir-top .raid { top: auto; bottom: var(--raid-margin, 10px); }
+  body.dir-top.has-vbar.vbar-bottom .raid { bottom: calc(var(--raid-margin, 10px) + var(--vbar-h, 0px)); }
+</style>
 <link rel="stylesheet" href="/overlay.css">
 <link rel="stylesheet" id="theme" href="/theme/overlay.css">
 </head>
 <body>
 <div id="viewers" class="vbar" hidden></div>
+<div id="raid" class="raid" hidden><span class="rlabel">Raiding</span> <span class="rto"></span> <span class="rleft"></span></div>
 <div id="chat"></div>
 <script src="/overlay-options.js"></script>
+<script src="/actions-logic.js"></script>
 <script src="/viewer-bar.js"></script>
 <script src="/event-lines.js"></script>
 <script src="/theme-link.js"></script>
@@ -63,6 +96,26 @@ if (VOPTS.on) {
   document.body.classList.add('has-vbar');
   if (VOPTS.edge === 'bottom') { vbar.classList.add('bottom'); document.body.classList.add('vbar-bottom'); }
 }
+
+// A raid counting down (#109): "Raiding name 1:12" at the top (the bottom
+// with ?dir=top), gone when Twitch sends it or it's cancelled. ?raid=0 hides it.
+// Look: the --raid-* variables in overlay.css.
+const SHOW_RAID = q.get('raid') !== '0';
+const raidEl = document.getElementById('raid');
+let raid = null;
+function renderRaid(r) {
+  raid = r || null;
+  tickRaid();
+}
+function tickRaid() {
+  const b = SHOW_RAID ? window.ActionsLogic.raidBanner(raid, Date.now()) : null;
+  raidEl.hidden = !b;
+  document.body.classList.toggle('has-raid', !!b);
+  if (!b) return;
+  raidEl.querySelector('.rto').textContent = b.to;
+  raidEl.querySelector('.rleft').textContent = b.clock;
+}
+setInterval(() => { if (raid) tickRaid(); }, 1000);
 
 const chat = document.getElementById('chat');
 const byId = new Map();
@@ -367,6 +420,10 @@ if (PREVIEW) {
   for (const m of TP.lines()) place(m, true);
   let i = 0;
   setInterval(() => enqueue(TP.line(i++)), 2500);   // keep it moving, so the animations show
+  // a sample raid, so a theme can style the banner; it starts over when it runs out
+  const sampleRaid = () => renderRaid({ to: 'ExampleFriend', endsAt: new Date(Date.now() + 75000).toISOString() });
+  sampleRaid();
+  setInterval(sampleRaid, 80000);
 } else {
 const es = new EventSource('/events');
 es.onmessage = e => {
@@ -376,11 +433,13 @@ es.onmessage = e => {
     case 'hello':
       clearSource(null, true);
       renderViewers(d.viewers);   // before the history: it decides how much room the chat has
+      renderRaid(d.raid);
       for (const m of d.history || []) {
         if (!byId.has(m.id) && EV.shows(EVENTS, m)) place(m, true);
       }
       break;
     case 'viewers': renderViewers(d.viewers); break;
+    case 'raid': renderRaid(d.raid); break;
     case 'msg': enqueue(d); break;
     case 'remove': removeById(d.id); break;
     case 'removeAuthor': removeAuthor(d.source, d.key); break;

@@ -83,6 +83,7 @@ type ActionStatus struct {
 type Raid struct {
 	To        string `json:"to"`
 	StartedAt string `json:"startedAt"` // RFC 3339, as Twitch gave it
+	EndsAt    string `json:"endsAt"`    // RFC 3339: when Twitch's countdown runs out
 }
 
 // ActionStater says what a platform's sign-in means for channel actions. A

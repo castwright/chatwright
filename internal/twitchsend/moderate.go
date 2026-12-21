@@ -207,9 +207,12 @@ func (s *Sender) startRaid(ctx context.Context, me string, a server.Action) (ser
 		} else {
 			started = s.o.Now().UTC().Format(time.RFC3339)
 		}
+		ends := at + float64(raidCountdown.Milliseconds())
+		raid := server.Raid{To: a.To, StartedAt: started, EndsAt: time.UnixMilli(int64(ends)).UTC().Format(time.RFC3339)}
 		s.mu.Lock()
-		s.raid = &pendingRaid{server.Raid{To: a.To, StartedAt: started}, at + float64(raidCountdown.Milliseconds())}
+		s.raid = &pendingRaid{raid, ends}
 		s.mu.Unlock()
+		s.raidChanged(&raid)
 		return server.SendResult{OK: true}, nil
 	case http.StatusConflict:
 		return failure("already", "A raid is already counting down — cancel it first."), nil
@@ -227,13 +230,27 @@ func (s *Sender) cancelRaid(ctx context.Context, me string, a server.Action) (se
 	}
 	if r.Status == http.StatusNoContent || r.Status == http.StatusOK || r.Status == http.StatusNotFound {
 		s.mu.Lock()
+		had := s.raid != nil
 		s.raid = nil
 		s.mu.Unlock()
+		if had || r.Status != http.StatusNotFound {
+			s.raidChanged(nil)
+		}
 	}
 	if r.Status == http.StatusNotFound {
 		return failure("not_found", "No raid is counting down."), nil
 	}
 	return s.modAnswer(r, http.StatusNoContent, a, server.Subject{Channel: "your channel"})
+}
+
+// raidChanged passes a raid's start or end on, if anyone listens. A
+// listener that panics doesn't fail the raid.
+func (s *Sender) raidChanged(r *server.Raid) {
+	if s.o.RaidChanged == nil {
+		return
+	}
+	defer func() { recover() }()
+	s.o.RaidChanged(r)
 }
 
 // pendingRaid is the raid counting down, if any.

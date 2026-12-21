@@ -86,6 +86,9 @@ type Options struct {
 	// a sign-in asks for their permissions and /setup can say when it lacks
 	// them. nil: off. A panic in it is contained.
 	ActionsWanted func() bool
+	// RaidChanged hears of a raid this sign-in started (r) or ended (nil),
+	// for the overlay's and the dock's countdown. Optional.
+	RaidChanged func(r *server.Raid)
 
 	IDBase, APIBase string // "" → https://id.twitch.tv, https://api.twitch.tv
 	Now             func() time.Time
@@ -571,8 +574,12 @@ func (s *Sender) signOut(ctx context.Context) (*server.SetupResult, error) {
 	s.session.SetProblem("")
 	s.pendingError = ""
 	s.broadcasterIDs = map[string]string{}
+	hadRaid := s.raid != nil
 	s.raid = nil
 	s.mu.Unlock()
+	if hadRaid {
+		s.raidChanged(nil)
+	}
 	s.authChanged()
 	// Best effort: the local copy is gone either way.
 	//   https://dev.twitch.tv/docs/authentication/revoke-tokens/
