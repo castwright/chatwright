@@ -499,15 +499,15 @@ func TestReadModes(t *testing.T) {
 // actions cost.
 func TestActYouTubeVideoAndQuota(t *testing.T) {
 	r := newActRig("youtube", "twitch")
-	r.srv.opts.SourceVideo = func(id string) string { return "video-of-" + id }
+	r.srv.opts.SourceVideo = func(id string) (string, string) { return "video-of-" + id, "owner-of-" + id }
 	r.mods["youtube"].status = ActionStatus{SignedIn: true, Quota: &ActionQuota{Costs: map[string]int{"ban": 200}, Daily: 10000, UsedToday: 40}}
 	r.act("youtube", "ban", map[string]any{"message": "yt:v1"})
-	if got := r.last("youtube").Subject.VideoID; got != "video-of-yt1" {
-		t.Errorf("by message: %q", got)
+	if got := r.last("youtube").Subject; got.VideoID != "video-of-yt1" || got.OwnerID != "owner-of-yt1" {
+		t.Errorf("by message: %+v", got)
 	}
 	r.act("youtube", "timeout", map[string]any{"source": "yt1", "user": "UCaaaaaaaaaaaaaaaaaaaaaa", "seconds": 300})
-	if got := r.last("youtube").Subject.VideoID; got != "video-of-yt1" {
-		t.Errorf("by user: %q", got)
+	if got := r.last("youtube").Subject; got.VideoID != "video-of-yt1" || got.OwnerID != "owner-of-yt1" {
+		t.Errorf("by user: %+v", got)
 	}
 	r.act("twitch", "ban", map[string]any{"message": "tw:m1"})
 	if got := r.last("twitch").Subject.VideoID; got != "" {

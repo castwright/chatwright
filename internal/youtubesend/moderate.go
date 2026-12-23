@@ -14,8 +14,10 @@ package youtubesend
 // restart). One made anywhere else can only be lifted in YouTube Studio.
 // Google won't lift a timeout early at all, so those aren't remembered.
 //
-// A removed message isn't taken off the overlay here: YouTube's own notice
-// does that, as for any other moderator's action.
+// A deleted message isn't taken off the overlay here: YouTube's own notice
+// does that, as for any other moderator's action. A ban or a timeout through
+// the API removes nothing: YouTube leaves what they already said up for
+// everyone (measured 2026-12-22), so the overlay does too.
 
 import (
 	"context"
@@ -217,9 +219,15 @@ func (s *Sender) modRefusal(r oauth.Response, a server.Action) (server.SendResul
 	return res, nil
 }
 
-// banKey is whose ban, and where: unbanning must never reach into another
-// channel's chat.
-func banKey(sub server.Subject) string { return sub.Source + ":" + sub.UserID }
+// banKey is whose ban, and on whose channel: unbanning must never reach into
+// another channel's chat. A source's own ID is new on every start, so it's
+// only for when the watch page didn't say whose channel it is.
+func banKey(sub server.Subject) string {
+	if sub.OwnerID != "" {
+		return sub.OwnerID + ":" + sub.UserID
+	}
+	return sub.Source + ":" + sub.UserID
+}
 
 // rememberBan keeps a ban's ID, or forgets it when id is "".
 func (s *Sender) rememberBan(key, id string) error {
