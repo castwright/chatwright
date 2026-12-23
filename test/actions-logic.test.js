@@ -23,7 +23,8 @@ test('a Twitch message offers delete, three timeouts, warn, shoutout and ban, in
 
 test('YouTube has its own timeouts, and every YouTube item takes a second press', () => {
   const m = A.menuFor(viewer({ platform: 'youtube', kind: 'super' }), acts(), platforms);
-  assert.deepEqual(names(m), ['Delete message', 'Timeout 10 s', 'Timeout 5 min', 'Timeout 1 hour', 'Ban…']);
+  assert.deepEqual(names(m), ['Delete message', 'Timeout 10 s', 'Timeout 5 min', 'Timeout 1 hour', 'Ban']);
+  assert.ok(m.items.every(i => !i.reason), 'YouTube takes no reason');
   assert.ok(m.items.every(i => i.confirm));
 });
 
@@ -67,6 +68,34 @@ test('the armed item says what a second press does', () => {
   assert.equal(A.confirmText('youtube', m.items[2], 'SomeViewer'), 'Time out SomeViewer for 5 min? Press again');
   assert.equal(A.confirmText('youtube', m.items[0], 'SomeViewer'), 'Delete it? Press again');
   assert.equal(A.confirmText('twitch', { name: 'ban', label: 'Ban…' }, 'SomeViewer'), 'Ban SomeViewer? Press again');
+});
+
+test('a YouTube confirm says what it costs and what is left; Twitch has no quota', () => {
+  const quota = { costs: { ban: 200, timeout: 200, unban: 200, delete: 20 }, daily: 10000, usedToday: 340, exhausted: false };
+  const a = acts({}, { quota });
+  assert.equal(A.costText(a, 'youtube', 'ban'), '200 of about 9,660 quota units left today');
+  assert.equal(A.confirmText('youtube', { name: 'delete' }, 'x', A.costText(a, 'youtube', 'delete')), 'Delete it? Press again (20 of about 9,660 quota units left today)');
+  assert.equal(A.confirmText('youtube', { name: 'unban' }, 'SomeViewer', ''), 'Unban SomeViewer? Press again');
+  assert.match(A.costText(acts({}, { quota: { ...quota, exhausted: true } }), 'youtube', 'ban'), /about 0 /);
+  assert.match(A.costText(acts({}, { quota: { ...quota, usedToday: 12000 } }), 'youtube', 'ban'), /about 0 /);
+  assert.equal(A.costText(a, 'twitch', 'ban'), '');
+  assert.equal(A.costText(null, 'youtube', 'ban'), '');
+});
+
+test('a YouTube ban can be undone, a YouTube timeout can\'t', () => {
+  const ok = { result: { ok: true } };
+  assert.equal(A.resultLine('youtube', { name: 'ban' }, 'SomeViewer', 200, ok).undo, 'unban');
+  assert.equal(A.resultLine('youtube', { name: 'timeout', span: '5 min' }, 'SomeViewer', 200, ok).undo, '');
+  assert.ok(A.confirms('youtube', 'unban') && !A.confirms('twitch', 'unban'));
+  assert.deepEqual(A.resultLine('youtube', { name: 'ban' }, 'SomeViewer', 200, { result: { ok: true, reason: 'Couldn\'t save it.' } }),
+    { cls: 'ok', text: 'YouTube: SomeViewer banned — Couldn\'t save it.', undo: '' });
+});
+
+test('your own YouTube messages have no menu, by title or by handle', () => {
+  const me = { youtube: { as: 'Example Channel (@example)' } };
+  for (const name of ['Example Channel', '@Example', 'Example Channel (@example)']) assert.ok(A.isMine(me, 'youtube', name), name);
+  assert.ok(!A.isMine(me, 'youtube', '@someone') && !A.isMine({}, 'youtube', '@example') && !A.isMine(me, 'youtube', ''));
+  assert.equal(A.menuFor(viewer({ platform: 'youtube', name: '@example' }), acts(), me), null);
 });
 
 test('answers become the dock\'s state line; bans and timeouts can be undone', () => {

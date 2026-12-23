@@ -82,5 +82,28 @@
     return out;
   }
 
-  return { EVENT_SCOPES, ACTION_SCOPES, twitchPermissions, twitchActions };
+  // The channel actions block on the YouTube card. No new permission: the
+  // one sending asks for covers them. They cost quota, so it says how much.
+  function youtubeActions(p) {
+    const on = !!p.actionsWanted;
+    const c = p.actionCosts || {};
+    const bans = Math.floor(p.quota.dailyDefault / c.ban);
+    return {
+      on,
+      text: (on
+        ? 'Channel actions are on: each YouTube message in the dock has a ⋯ menu (delete, time out, ban).'
+        : 'Channel actions are off. Turn them on to delete messages, time people out and ban them from the dock. No new permission.')
+        + ` A ban or a timeout costs ${c.ban} quota units (about ${bans} a day with nothing else), an unban ${c.unban}, a delete ${c.delete}.`,
+      button: on ? 'Turn off channel actions' : 'Turn on channel actions',
+    };
+  }
+
+  // What the YouTube sign-in is used for.
+  function youtubePermission(p) {
+    return 'Asks Google for one permission, youtube.force-ssl — one of the two Google accepts for posting to live chat. '
+      + 'Google has no chat-only permission, so the consent screen describes more than this server uses. '
+      + `It posts chat messages, saves stream info when you ask, and ${p.actionsWanted ? 'moderates from the dock\'s ⋯ menu' : 'nothing else'}.`;
+  }
+
+  return { EVENT_SCOPES, ACTION_SCOPES, twitchPermissions, twitchActions, youtubeActions, youtubePermission };
 });

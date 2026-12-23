@@ -68,6 +68,7 @@ type fakeGoogle struct {
 	customURL            string
 	noRefresh, noChannel bool
 	insert, video        func(c call) reply
+	moderate             func(c call) reply // liveChat/bans and message deletes; nil works
 	revoked              []string
 	calls                []call
 	hold, seen           chan struct{} // a refresh answer waits for hold; seen closes when one arrives
@@ -177,6 +178,17 @@ func (g *fakeGoogle) serve(w http.ResponseWriter, r *http.Request) {
 			rep = g.insert(c)
 		default:
 			rep = reply{200, map[string]any{"kind": "youtube#liveChatMessage", "id": "fake-yt-msg-1", "snippet": c.body["snippet"]}}
+		}
+	case "POST /youtube/v3/liveChat/bans", "DELETE /youtube/v3/liveChat/bans", "DELETE /youtube/v3/liveChat/messages":
+		switch {
+		case !authed:
+			rep = gErr(401, "authError", "Invalid Credentials")
+		case g.moderate != nil:
+			rep = g.moderate(c)
+		case c.method == "POST":
+			rep = reply{200, map[string]any{"kind": "youtube#liveChatBan", "id": "FAKE_BAN_1", "snippet": c.body["snippet"]}}
+		default:
+			rep = reply{204, nil}
 		}
 	case "GET /youtube/v3/liveBroadcasts", "PUT /youtube/v3/liveBroadcasts", "PUT /youtube/v3/videos", "GET /youtube/v3/videoCategories":
 		switch {

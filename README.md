@@ -522,6 +522,10 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
 - **Clear chat on the dock.** multichat only had it on the panel.
 - **Twitch events.** IRC doesn't carry follows, redemptions, hype trains, polls
   and the rest, so multichat never showed them. See [Twitch events](#twitch-events).
+- **Channel actions.** Delete, time out and ban from the dock on Twitch and
+  YouTube, plus warnings, chat modes, shoutouts, announcements and raids on
+  Twitch. Off until you turn them on. See
+  [Channel actions](docs/SETUP-SENDING.md#channel-actions).
 - **Ignored chatters.** multichat showed everyone. See
   [Ignored chatters](#ignored-chatters).
 - **Themes** for the overlay and the dock, and an editor to make them. See
@@ -541,7 +545,7 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
 You need [Go](https://go.dev/) (the version in `go.mod`).
 
 ```bash
-go build -o Chatwright .
+go build -o chatwright .
 ```
 
 ```bash

@@ -95,3 +95,15 @@ test('the channel actions switch and its grant prompt', () => {
   assert.equal(L.twitchActions({ ...base, signedIn: false, actionsWanted: true, missingActionScopes: ACTIONS }).needs, null, 'signed out: Sign in asks');
   assert.equal(L.twitchActions({ ...base, pending: {}, actionsWanted: true, missingActionScopes: ACTIONS }).needs, null, 'mid sign-in');
 });
+
+test('YouTube channel actions: the switch says the cost, and no new permission', () => {
+  const p = { actionsWanted: false, actionCosts: { ban: 200, unban: 200, delete: 20 }, quota: { dailyDefault: 10000 } };
+  const off = L.youtubeActions(p);
+  assert.equal(off.button, 'Turn on channel actions');
+  assert.match(off.text, /No new permission\. A ban or a timeout costs 200 quota units \(about 50 a day with nothing else\), an unban 200, a delete 20\.$/);
+  assert.match(L.youtubePermission(p), /and nothing else\.$/);
+  const on = L.youtubeActions({ ...p, actionsWanted: true });
+  assert.equal(on.button, 'Turn off channel actions');
+  assert.match(on.text, /^Channel actions are on: each YouTube message/);
+  assert.match(L.youtubePermission({ ...p, actionsWanted: true }), /and moderates from the dock's ⋯ menu\.$/);
+});

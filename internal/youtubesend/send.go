@@ -1,7 +1,7 @@
 // Package youtubesend is sending to YouTube live chat (lib/youtube-send.js
 // at 29a9d2c). Reading stays on the chat page's own interface in
-// internal/youtube (free, no quota) and never moves here. This package makes
-// three kinds of API call and no others:
+// internal/youtube (free, no quota) and never moves here. For sending, this
+// package makes three kinds of API call and no others:
 //
 //	channels.list?mine=true   once per sign-in, to learn which channel it is
 //	videos.list               once per broadcast, to turn the video the reader
@@ -23,7 +23,9 @@
 //
 // Stream info (title, category, tags) uses the same sign-in and scope, and
 // spends quota only when the info panel is opened, refreshed or saved; see
-// info.go.
+// info.go. Channel actions (ban, time out, unban, delete) are off until
+// they're turned on in /setup, and spend quota only when used; see
+// moderate.go.
 package youtubesend
 
 import (
@@ -110,6 +112,9 @@ type Options struct {
 	// Nil is "free" and a switch that keeps nothing.
 	GetViewerSource func() string
 	SetViewerSource func(source string)
+	// ActionsWanted is whether channel actions are on for YouTube (#109),
+	// for /setup's switch. Nil is off.
+	ActionsWanted func() bool
 
 	Endpoints Endpoints // zero → DefaultEndpoints
 	Now       func() time.Time
@@ -349,6 +354,7 @@ func (s *Sender) SetupState(port int) *jsjson.Object {
 		"signinError", s.signinError,
 		// free = the watch page's own interface, no quota; api = videos.list, 1 unit a poll
 		"viewerSource", viewerSource(s.o.GetViewerSource()), "viewerPollCost", CostVideosList,
+		"actionsWanted", s.actionsWanted(), "actionCosts", ok("ban", CostBan, "unban", CostUnban, "delete", CostDeleteMessage),
 		"quota", ok("perSend", CostInsert, "perBroadcastLookup", CostVideosList, "dailyDefault", CostDailyDefault,
 			"usedTodayEstimate", s.usedUnits, "resetsInMs", MsUntilPacificMidnight(now), "exhausted", now < s.quotaBlockedUntil))
 }
@@ -640,6 +646,9 @@ func (s *Sender) signOut(ctx context.Context) (*server.SetupResult, error) {
 	y := s.o.Store.Get(section)
 	s.reset()
 	err := s.o.Store.Set(section, clientOnly(y)) // keep the client, drop the tokens
+	if err == nil {
+		err = s.o.Store.Set(bansSection, nil) // who this account banned goes with it
+	}
 	s.mu.Unlock()
 	if err != nil {
 		return nil, err
@@ -804,28 +813,9 @@ func (s *Sender) Send(ctx context.Context, text string, target targets.Target) (
 }
 
 func (s *Sender) send(ctx context.Context, text, videoID string) (server.SendResult, error) {
-	s.mu.Lock()
-	chatID := s.chatIDs[videoID]
-	s.mu.Unlock()
-	if !jsjson.Truthy(chatID) {
-		r, err := s.api(ctx, http.MethodGet, "/videos?part=liveStreamingDetails&id="+oauth.EncodeURIComponent(videoID), nil, CostVideosList)
-		if err != nil {
-			return server.SendResult{}, err
-		}
-		if r.Status != 200 {
-			return s.refusal(r, videoID)
-		}
-		var v any
-		if items, isList := get(r.JSON, "items").([]any); isList && len(items) > 0 {
-			v = items[0]
-		}
-		chatID = get(get(v, "liveStreamingDetails"), "activeLiveChatId")
-		if !jsjson.Truthy(chatID) {
-			return failure("not_live", "That broadcast has no active live chat — it isn't live yet, or it has ended."), nil
-		}
-		s.mu.Lock()
-		s.chatIDs[videoID] = chatID
-		s.mu.Unlock()
+	chatID, res, err := s.chatID(ctx, videoID)
+	if res != nil || err != nil {
+		return deref(res), err
 	}
 	body := ok("snippet", ok("liveChatId", chatID, "type", "textMessageEvent", "textMessageDetails", ok("messageText", text)))
 	r, err := s.api(ctx, http.MethodPost, "/liveChat/messages?part=snippet", body, CostInsert)
@@ -836,4 +826,36 @@ func (s *Sender) send(ctx context.Context, text, videoID string) (server.SendRes
 		return server.SendResult{OK: true, ID: str(r.JSON, "id", "")}, nil
 	}
 	return s.refusal(r, videoID)
+}
+
+// chatID is the live chat of a broadcast, asked once per broadcast. Without
+// one, the result says why.
+func (s *Sender) chatID(ctx context.Context, videoID string) (any, *server.SendResult, error) {
+	s.mu.Lock()
+	chatID := s.chatIDs[videoID]
+	s.mu.Unlock()
+	if jsjson.Truthy(chatID) {
+		return chatID, nil, nil
+	}
+	r, err := s.api(ctx, http.MethodGet, "/videos?part=liveStreamingDetails&id="+oauth.EncodeURIComponent(videoID), nil, CostVideosList)
+	if err != nil {
+		return nil, nil, err
+	}
+	if r.Status != 200 {
+		res, err := s.refusal(r, videoID)
+		return nil, &res, err
+	}
+	var v any
+	if items, isList := get(r.JSON, "items").([]any); isList && len(items) > 0 {
+		v = items[0]
+	}
+	chatID = get(get(v, "liveStreamingDetails"), "activeLiveChatId")
+	if !jsjson.Truthy(chatID) {
+		res := failure("not_live", "That broadcast has no active live chat — it isn't live yet, or it has ended.")
+		return nil, &res, nil
+	}
+	s.mu.Lock()
+	s.chatIDs[videoID] = chatID
+	s.mu.Unlock()
+	return chatID, nil, nil
 }
