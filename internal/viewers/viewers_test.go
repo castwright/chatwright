@@ -454,6 +454,28 @@ func TestPollerAfterASignInItAsksAgainEvenIfAPollWasAlreadyOnTheWire(t *testing.
 	}
 }
 
+func TestPollerAnswersWithThePollItWaitedForNotANewerOne(t *testing.T) {
+	// A caller that wakes up late, after the next poll has finished too,
+	// still gets its own poll's answer (#213).
+	var signedIn atomic.Bool
+	w := newWorld(func([]string) (Twitch, error) {
+		if signedIn.Load() {
+			return Twitch{State: "ok", Live: map[string]float64{"examplechannel": 42}}, nil
+		}
+		return Twitch{State: "signed_out"}, nil
+	}, nil)
+	w.add(tw("examplechannel"))
+	first := w.vc.join()
+	<-first.done
+	signedIn.Store(true)
+	if got := w.vc.RefreshNow(bg).Twitch; !reflect.DeepEqual(got, liveCount(42)) {
+		t.Fatalf("second poll: %+v", got)
+	}
+	if got := w.vc.wait(bg, first).Twitch.State; got != "unknown" {
+		t.Fatalf("first poll: %s", got)
+	}
+}
+
 // As returned on 2026-11-23 for a broadcast that was scheduled and not yet
 // started, with one browser on its page. Trimmed.
 func waitingMeta(n int, text string, date *string) m {

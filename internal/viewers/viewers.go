@@ -366,7 +366,7 @@ type Counts struct {
 	mu      sync.Mutex
 	counts  hub.ViewerCounts
 	fails   [2]int // twitch, youtube
-	running chan struct{}
+	running *flight
 	stop    chan struct{}
 }
 
@@ -530,30 +530,48 @@ func same(a, b hub.Count) bool {
 	return a.Count == nil || *a.Count == *b.Count
 }
 
+// flight is one poll. counts is the picture it ended with, set before done
+// closes.
+type flight struct {
+	done   chan struct{}
+	counts hub.ViewerCounts
+}
+
 // Refresh polls now, or joins the poll already running, and returns the
 // picture it ends with.
 func (c *Counts) Refresh(ctx context.Context) hub.ViewerCounts {
-	c.mu.Lock()
-	done := c.running
-	if done == nil {
-		done = make(chan struct{})
-		c.running = done
-		go c.poll(done)
-	}
-	c.mu.Unlock()
-	select {
-	case <-done:
-	case <-ctx.Done():
-	}
-	return c.Get()
+	return c.wait(ctx, c.join())
 }
 
-func (c *Counts) poll(done chan struct{}) {
+// join is the poll already running, or a new one.
+func (c *Counts) join() *flight {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.running == nil {
+		c.running = &flight{done: make(chan struct{})}
+		go c.poll(c.running)
+	}
+	return c.running
+}
+
+// wait returns the picture f ended with, not the current one: by the time
+// the caller runs again, a newer poll may already have replaced it.
+func (c *Counts) wait(ctx context.Context, f *flight) hub.ViewerCounts {
+	select {
+	case <-f.done:
+		return f.counts
+	case <-ctx.Done():
+		return c.Get()
+	}
+}
+
+func (c *Counts) poll(f *flight) {
 	defer func() {
 		c.mu.Lock()
+		f.counts = c.counts
 		c.running = nil
 		c.mu.Unlock()
-		close(done)
+		close(f.done)
 	}()
 	ctx := context.Background()
 	var tw, yt []Source
@@ -606,11 +624,11 @@ func (c *Counts) poll(done chan struct{}) {
 // change, so wait it out and ask again.
 func (c *Counts) RefreshNow(ctx context.Context) hub.ViewerCounts {
 	c.mu.Lock()
-	done := c.running
+	f := c.running
 	c.mu.Unlock()
-	if done != nil {
+	if f != nil {
 		select {
-		case <-done:
+		case <-f.done:
 		case <-ctx.Done():
 			return c.Get()
 		}
