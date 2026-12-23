@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.1.0](https://github.com/castwright/chatwright/compare/v2.0.0...v2.1.0) (2026-12-23)
+
+
+### Features
+
+* **youtube:** ban, time out and delete from the dock (refs [#109](https://github.com/castwright/chatwright/issues/109)) ([0d4a6d8](https://github.com/castwright/chatwright/commit/0d4a6d829bb442e590b1afc9f2eaa8bb4390f6d1))
+
+
+### Bug Fixes
+
+* **viewers:** a poll's caller gets that poll's answer, not a newer one (refs [#213](https://github.com/castwright/chatwright/issues/213)) ([1c5ee10](https://github.com/castwright/chatwright/commit/1c5ee1058d0101be8febe585d9ff313e8f01dc31))
+
 ## [2.0.0](https://github.com/castwright/duplexchat/compare/v1.21.0...v2.0.0) (2026-12-21)
 
 
