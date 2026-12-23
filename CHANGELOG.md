@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1](https://github.com/castwright/chatwright/compare/v2.1.0...v2.1.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **youtube:** a ban made here can still be undone after a restart (refs [#109](https://github.com/castwright/chatwright/issues/109)) ([62f1274](https://github.com/castwright/chatwright/commit/62f1274f6eec610d5de2989c47cda23c3bc01bae))
+
 ## [2.1.0](https://github.com/castwright/chatwright/compare/v2.0.0...v2.1.0) (2026-12-23)
 
 
