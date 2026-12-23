@@ -171,7 +171,13 @@ sections.youtube = (body, p) => {
   body.appendChild(el('div', 'note', api
     ? `Costs ${p.viewerPollCost} unit a minute while a page is open — about 60 units an hour, roughly 3 replies' worth. Falls back to the free source if the API can't answer. Takes effect on the next server start for the polling pace.`
     : `The official API costs ${p.viewerPollCost} quota unit a minute while a page is open. The free source costs nothing and is the default.`));
-  body.appendChild(el('div', 'note', 'Asks Google for one permission, youtube.force-ssl — one of the two Google accepts for posting to live chat. Google has no chat-only permission, so the consent screen describes more than this server uses. It only ever posts chat messages.'));
+  // Channel actions (#109): off by default.
+  const ca = SetupLogic.youtubeActions(p);
+  body.appendChild(el('div', 'note', ca.text));
+  const sw = el('div', 'row');
+  sw.appendChild(button(ca.button, '', b => act('/api/act/settings', { youtube: !ca.on }, b)));
+  body.appendChild(sw);
+  body.appendChild(el('div', 'note', SetupLogic.youtubePermission(p)));
 };
 
 // A half-typed field must survive the periodic refresh.

@@ -240,22 +240,28 @@ pages; the API reference itself gives no number.
 
 ## Channel actions
 
-Moderate from the dock without opening Twitch in a browser: delete a message, time someone
-out, warn or ban them, change chat modes, shout out, announce, raid. Twitch only for now. YouTube follows once its
-message IDs are checked against the Data API.
+Moderate from the dock without opening Twitch or YouTube in a browser. On both: delete a
+message, time someone out, ban them. On Twitch also: warn, chat modes, shout out, announce,
+raid. Each platform has its own switch.
 
 ### Turning them on
 
 They're **off by default**, and off means nothing changes: no extra permissions, no menu.
+
+**Twitch:**
 
 1. Open `/setup` → **Twitch** → **Turn on channel actions**.
 2. Click **Grant channel action permissions**. That's one more sign-in that adds seven scopes —
    bans, chat messages, warnings, chat settings, shoutouts, announcements and raids — all at
    once, so you don't sign in again per feature.
 
+**YouTube:** open `/setup` → **YouTube** → **Turn on channel actions**. That's it — the
+sign-in you send with already covers them. They do cost quota; see
+[below](#youtube-every-action-costs-quota).
+
 Turning them off later revokes nothing; **Sign out** does. Actions act as the signed-in
 account, so they work in your own channel and in any channel where that account is a
-moderator. Anywhere else, Twitch says no and the dock tells you.
+moderator. Anywhere else, the platform says no and the dock tells you.
 
 ### Using them
 
@@ -267,7 +273,32 @@ Hover a chat message in the dock (or Tab to it) and click **⋯**:
 
 After a timeout or ban, the line under the reply box has **Undo**, which unbans. The
 message's lines leave the dock and the overlay the same way any other mod's action removes
-them — through Twitch's own notice — so there's one path, not two.
+them — through the platform's own notice — so there's one path, not two.
+
+On YouTube the menu is shorter — **Delete message**, **Timeout 10 s / 5 min / 1 hour**,
+**Ban** — and works a little differently:
+
+- Every item takes a second press, and says what it costs first.
+- A ban has no reason field. YouTube doesn't take one.
+- **Undo** is there after a ban, not after a timeout: YouTube won't lift a timeout early, so
+  it runs out by itself.
+- Unbanning needs the ban's own ID, which only Chatwright's own bans have. Someone banned in
+  YouTube Studio or by another mod gets unbanned in Studio.
+
+### YouTube: every action costs quota
+
+From the same daily 10,000 units as replies
+([quota table](https://developers.google.com/youtube/v3/determine_quota_cost)):
+
+| Action | Units |
+|---|---|
+| Ban or timeout | 200 |
+| Unban | 200 |
+| Delete a message | 20 |
+
+So a ban costs as much as 10 replies, and about 50 bans is a whole day. The second press
+shows an estimate of what's left. Run out and replies stop too, until midnight Pacific. For a
+raid of bots, YouTube Studio is the better tool — it costs nothing.
 
 There's no menu on the channel owner's messages or on your own.
 
@@ -294,8 +325,8 @@ at the top; it starts on your reply target.
 
 ### When an action fails
 
-The dock shows why: not a moderator there, already banned, the message is gone, or more
-permissions needed (sign in again on `/setup`). A Twitch rate limit holds actions *and*
+The dock shows why: not a moderator there, already banned, the message is gone, YouTube's
+quota is used up, or more permissions needed (sign in again on `/setup`). A Twitch rate limit holds actions *and*
 replies until Twitch says, same as sending. A shoutout's own limit — one every two minutes,
 one per channel an hour — refuses just that shoutout.
 

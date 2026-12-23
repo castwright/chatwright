@@ -494,3 +494,31 @@ func TestReadModes(t *testing.T) {
 		t.Errorf("panic: %d %v", code, out)
 	}
 }
+
+// A YouTube action knows the broadcast its source is on; the state says what
+// actions cost.
+func TestActYouTubeVideoAndQuota(t *testing.T) {
+	r := newActRig("youtube", "twitch")
+	r.srv.opts.SourceVideo = func(id string) string { return "video-of-" + id }
+	r.mods["youtube"].status = ActionStatus{SignedIn: true, Quota: &ActionQuota{Costs: map[string]int{"ban": 200}, Daily: 10000, UsedToday: 40}}
+	r.act("youtube", "ban", map[string]any{"message": "yt:v1"})
+	if got := r.last("youtube").Subject.VideoID; got != "video-of-yt1" {
+		t.Errorf("by message: %q", got)
+	}
+	r.act("youtube", "timeout", map[string]any{"source": "yt1", "user": "UCaaaaaaaaaaaaaaaaaaaaaa", "seconds": 300})
+	if got := r.last("youtube").Subject.VideoID; got != "video-of-yt1" {
+		t.Errorf("by user: %q", got)
+	}
+	r.act("twitch", "ban", map[string]any{"message": "tw:m1"})
+	if got := r.last("twitch").Subject.VideoID; got != "" {
+		t.Errorf("twitch: %q", got)
+	}
+	_, out := r.do(http.MethodGet, "/api/act/state", map[string]string{"X-Dock-Token": "tok-123"}, "")
+	want := map[string]any{"costs": map[string]any{"ban": float64(200)}, "daily": float64(10000), "usedToday": float64(40), "exhausted": false}
+	if got := out["youtube"].(map[string]any)["quota"]; !reflect.DeepEqual(got, want) {
+		t.Errorf("quota %v", got)
+	}
+	if _, has := out["twitch"].(map[string]any)["quota"]; has {
+		t.Error("twitch has a quota key")
+	}
+}

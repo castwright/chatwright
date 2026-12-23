@@ -160,6 +160,36 @@ func (a *App) EngineYouTube(video, title string) Handlers {
 	}
 }
 
+// ActionSource is a source's platform and channel, for channel actions: one
+// in the list, or the engine's broadcast while it's live and shown under
+// EngineSourceID.
+func (a *App) ActionSource(id string) (platform, channel string, ok bool) {
+	if id == EngineSourceID {
+		if a.EngineLive == nil {
+			return "", "", false
+		}
+		_, _, title, live := a.EngineLive()
+		return "youtube", title, live
+	}
+	e, ok := a.Store.Get(id)
+	return e.Platform, e.Channel, ok
+}
+
+// ActionVideo is the broadcast a YouTube source is on, or "".
+func (a *App) ActionVideo(id string) string {
+	if id == EngineSourceID {
+		if a.EngineLive == nil {
+			return ""
+		}
+		video, _, _, live := a.EngineLive()
+		if !live {
+			return ""
+		}
+		return video
+	}
+	return a.readerInfo(id).VideoID
+}
+
 // start builds and starts the reader for e, if its platform has one.
 func (a *App) start(e sources.Entry) {
 	f := a.Readers[e.Platform]

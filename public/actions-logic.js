@@ -28,6 +28,16 @@
     return typeof a === 'string' && typeof b === 'string' && a.toLowerCase() === b.toLowerCase();
   }
 
+  // isMine: is this name the account the dock is signed in as? YouTube's is
+  // "Title (@handle)", and a chat line has one or the other.
+  function isMine(platforms, p, name) {
+    const me = platforms && platforms[p] && platforms[p].as;
+    if (!me || !name) return false;
+    if (same(me, name)) return true;
+    const m = p === 'youtube' && /^(.*) \((@[^()]+)\)$/.exec(me);
+    return !!m && (same(m[1], name) || same(m[2], name));
+  }
+
   // menuFor is a message line's menu, or null when the line has none:
   //   line      {platform, kind, name, roles}
   //   acts      GET /api/act/state
@@ -42,8 +52,7 @@
     // the channel's owner can't be moderated, and the dock's own messages
     // don't need it
     if ((line.roles || []).includes('owner')) return null;
-    const me = platforms && platforms[p] && platforms[p].as;
-    if (me && same(me, line.name)) return null;
+    if (isMine(platforms, p, line.name)) return null;
     if (!st.signedIn) return { items: [], note: `Not signed in to ${LABEL[p]}.`, setup: true };
     if (st.missing && st.missing.length) {
       return { items: [], note: `${LABEL[p]} needs more permissions for channel actions.`, setup: true };
@@ -58,19 +67,36 @@
           break;
         case 'warn': items.push({ name, label: 'Warn…', reason: 'required' }); break;
         case 'shoutout': items.push({ name, label: 'Shout out' }); break;
-        case 'ban': items.push({ name, label: 'Ban…', reason: 'optional' }); break;
+        // YouTube takes no reason with a ban
+        case 'ban': items.push(p === 'youtube' ? { name, label: 'Ban' } : { name, label: 'Ban…', reason: 'optional' }); break;
       }
     }
     for (const it of items) it.confirm = confirms(p, it.name);
     return { items, note: '', setup: false };
   }
 
-  // confirmText is the armed item's label: press again to do it.
-  function confirmText(platform, item, who) {
+  // costText is what an action takes from the platform's daily quota, or ''
+  // for one that has none (Twitch). What's left is an estimate.
+  function costText(acts, platform, name) {
+    const q = acts && acts[platform] && acts[platform].quota;
+    const cost = q && q.costs && q.costs[name];
+    if (!cost) return '';
+    const left = q.exhausted ? 0 : Math.max(0, q.daily - q.usedToday);
+    return `${cost} of about ${left.toLocaleString('en-US')} quota units left today`;
+  }
+
+  // confirmText is the armed item's label: press again to do it. cost is
+  // costText's answer.
+  function confirmText(platform, item, who, cost) {
+    const text = ask(item, who);
+    return cost ? `${text} (${cost})` : text;
+  }
+  function ask(item, who) {
     switch (item.name) {
       case 'ban': return `Ban ${who}? Press again`;
       case 'timeout': return `Time out ${who} for ${item.span}? Press again`;
       case 'delete': return 'Delete it? Press again';
+      case 'unban': return `Unban ${who}? Press again`;
       default: return `${item.label.replace(/…$/, '')}? Press again`;
     }
   }
@@ -117,7 +143,10 @@
     }
     const r = j.result;
     if (r.ok) {
-      return { cls: 'ok', text: `${L}: ${done(item, who)}`, undo: item.name === 'ban' || item.name === 'timeout' ? 'unban' : '' };
+      // YouTube can't lift a timeout early; it can be left to run out
+      const undo = item.name === 'ban' || (item.name === 'timeout' && platform !== 'youtube');
+      const note = r.reason ? ` — ${r.reason}` : '';
+      return { cls: 'ok', text: `${L}: ${done(item, who)}${note}`, undo: undo && !note ? 'unban' : '' };
     }
     let text = `${L}: ${r.reason || r.code}`;
     if (r.retryAfter) text += ` (try again in ${Math.ceil(r.retryAfter)}s)`;
@@ -236,7 +265,7 @@
   }
 
   return {
-    LABEL, TIMEOUTS, ON_MESSAGE, confirms, menuFor, confirmText, request, done, resultLine, holdUntil,
+    LABEL, TIMEOUTS, ON_MESSAGE, confirms, isMine, menuFor, costText, confirmText, request, done, resultLine, holdUntil,
     SLOW, FOLLOWERS, COLORS, RAID_SECONDS, choices, panelFor, channelRequest, modesChange, raidLeft, raidBanner, clock,
   };
 });

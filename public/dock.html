@@ -90,7 +90,7 @@
   #state .bad { color: var(--err); }
   #state a { color: var(--acc); }
   #state span + span::before { content: " · "; color: var(--mut); }
-  #state button.undo { background: none; border: 0; padding: 0; margin-left: 6px; color: var(--acc); font: inherit; text-decoration: underline; cursor: pointer; }
+  #state button.undo { text-align: left; background: none; border: 0; padding: 0; margin-left: 6px; color: var(--acc); font: inherit; text-decoration: underline; cursor: pointer; }
   /* channel actions (#109): a ⋯ after each message, shown on hover and on keyboard
      focus; inline, so the floating Clear chat button never sits on top of it */
   .line .more {
@@ -613,8 +613,7 @@ async function refreshActs() {
 }
 // markMine hides the ⋯ on the dock's own messages: nothing to do to yourself.
 function markMine(line) {
-  const me = platforms && platforms[line.dataset.platform] && platforms[line.dataset.platform].as;
-  line.classList.toggle('mine', !!me && me.toLowerCase() === (line.dataset.name || '').toLowerCase());
+  line.classList.toggle('mine', A.isMine(platforms, line.dataset.platform, line.dataset.name));
 }
 function renderActs() {
   for (const line of feed.querySelectorAll('.line .more')) markMine(line.parentNode);
@@ -698,10 +697,13 @@ function arm(b, text) {
   b.textContent = text;
   b.classList.add('armed');
 }
+function confirmLabel(info, item) {
+  return A.confirmText(info.platform, item, info.name, A.costText(acts, info.platform, item.name));
+}
 function choose(info, item, b) {
   if (held(info.platform)) return;
   if (item.reason) { askReason(info, item); return; }
-  if (item.confirm && armedItem !== b) { arm(b, A.confirmText(info.platform, item, info.name)); return; }
+  if (item.confirm && armedItem !== b) { arm(b, confirmLabel(info, item)); return; }
   run(info, item, '');
 }
 // askReason swaps the menu's items for a reason field and one button.
@@ -716,7 +718,7 @@ function askReason(info, item) {
   go.type = 'button';
   go.onclick = () => {
     if (held(info.platform)) return;
-    if (item.confirm && armedItem !== go) { arm(go, A.confirmText(info.platform, item, info.name)); return; }
+    if (item.confirm && armedItem !== go) { arm(go, confirmLabel(info, item)); return; }
     run(info, item, input.value);
   };
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go.click(); } });
@@ -739,10 +741,16 @@ async function run(info, item, reason) {
   if (line.undo) {
     const u = el('button', 'undo', 'Undo');
     u.type = 'button';
-    u.onclick = () => { if (!held(info.platform)) run(info, { name: line.undo }, ''); };
+    const item = { name: line.undo };
+    u.onclick = () => {
+      if (held(info.platform)) return;
+      // Undo costs quota on YouTube, so it takes a second press there too
+      if (A.confirms(info.platform, item.name) && armedItem !== u) { arm(u, confirmLabel(info, item)); return; }
+      run(info, item, '');
+    };
     stateEl.lastChild.appendChild(u);
   }
-  if (line.refresh) refreshActs();
+  if (line.refresh || A.costText(acts, info.platform, item.name)) refreshActs();   // the quota moved
 }
 async function actPost(req) {
   const go = () => fetch(req.path, {

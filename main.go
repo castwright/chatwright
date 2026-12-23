@@ -185,6 +185,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	youtubeSender := youtubesend.New(youtubesend.Options{
 		Store: vault, Endpoints: googleEndpoints(getenv("CHATWRIGHT_GOOGLE_HTTP")), OnAuthChange: viewersStale,
 		GetViewerSource: store.YouTubeViewers, SetViewerSource: store.SetYouTubeViewers,
+		ActionsWanted: func() bool { return store.ActionOn("youtube") },
 	})
 	// a YouTube chat just connected, maybe to a broadcast that just started
 	chats.YouTubeLive = viewersStale
@@ -248,11 +249,8 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		Senders:    senders,
 		Actions:    store,
 		Refs:       refs,
-		Moderators: map[string]server.Moderator{"twitch": twitchSender},
-		Source: func(id string) (string, string, bool) {
-			e, ok := store.Get(id)
-			return e.Platform, e.Channel, ok
-		},
+		Moderators: map[string]server.Moderator{"twitch": twitchSender, "youtube": youtubeSender},
+		Source:     chats.ActionSource, SourceVideo: chats.ActionVideo,
 		State: func() server.State {
 			return server.State{
 				Version: version, Host: cfg.Host, Port: actual,

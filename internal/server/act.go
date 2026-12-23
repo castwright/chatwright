@@ -45,6 +45,7 @@ type Subject struct {
 	MessageID string // the platform's own, without "tw:" / "yt:"
 	RoomID    string // Twitch: the room a delete goes to
 	DataAPI   bool   // YouTube: MessageID is a Data API ID
+	VideoID   string // YouTube: the broadcast the source is on, if any
 }
 
 // Modes are Twitch chat settings to change; nil leaves one as it is.
@@ -75,6 +76,17 @@ type ActionStatus struct {
 	Missing  []string // permissions the sign-in lacks
 	Actions  []string // what the platform can do so far; nil: every action
 	Raid     *Raid    // a raid counting down, if any (Twitch)
+	Quota    *ActionQuota
+}
+
+// ActionQuota is what actions cost on a platform with a daily quota
+// (YouTube). UsedToday is an estimate: only what this server spent since it
+// started.
+type ActionQuota struct {
+	Costs     map[string]int `json:"costs"` // units, by action
+	Daily     int            `json:"daily"`
+	UsedToday int            `json:"usedToday"`
+	Exhausted bool           `json:"exhausted"`
 }
 
 // Raid is a raid Twitch is counting down: the dock shows it with a Cancel
@@ -226,6 +238,9 @@ func (s *Server) checkAction(platform, name string, body *jsjson.Object) (Action
 	var refused *ActRefused
 	needSubject := func(messageOnly bool) {
 		a.Subject, refused = s.resolveSubject(platform, body, messageOnly)
+		if refused == nil && platform == "youtube" && s.opts.SourceVideo != nil {
+			a.Subject.VideoID = s.opts.SourceVideo(a.Subject.Source)
+		}
 	}
 	needSource := func() {
 		src, _ := str("source")
@@ -457,6 +472,8 @@ type PlatformActions struct {
 	Missing  []string `json:"missing"`
 	Actions  []string `json:"actions"` // what this build can do there; empty until a platform has them
 	Raid     *Raid    `json:"raid,omitempty"`
+
+	Quota *ActionQuota `json:"quota,omitempty"`
 }
 
 // ActsState is GET /api/act/state.
@@ -480,7 +497,7 @@ func (s *Server) ActState() ActsState {
 		if stater != nil {
 			st := stater.ActionStatus()
 			pa.SignedIn = st.SignedIn
-			pa.Raid = st.Raid
+			pa.Raid, pa.Quota = st.Raid, st.Quota
 			if st.Missing != nil {
 				pa.Missing = st.Missing
 			}

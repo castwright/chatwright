@@ -95,6 +95,8 @@ type Options struct {
 	Moderators map[string]Moderator                                // by platform; none → "unsupported"
 	Refs       ActionRefs                                          // a message's platform IDs
 	Source     func(id string) (platform, channel string, ok bool) // a source in the list
+	// SourceVideo is the broadcast a YouTube source is on, or "".
+	SourceVideo func(id string) string
 
 	// Stream info presets, kept in config.json: the raw value as found, and
 	// a cleaned list to save.
