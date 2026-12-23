@@ -271,15 +271,19 @@ Hover a chat message in the dock (or Tab to it) and click **⋯**:
 - **Warn…** asks for a reason; Twitch shows it to them.
 - **Ban…** takes an optional reason and a second press, so a misclick doesn't ban anyone.
 
-After a timeout or ban, the line under the reply box has **Undo**, which unbans. The
-message's lines leave the dock and the overlay the same way any other mod's action removes
-them — through the platform's own notice — so there's one path, not two.
+After a timeout or ban, the line under the reply box has **Undo**, which unbans. Removed
+messages leave the dock and the overlay the same way any other mod's action removes them —
+through the platform's own notice — so there's one path, not two.
 
 On YouTube the menu is shorter — **Delete message**, **Timeout 10 s / 5 min / 1 hour**,
 **Ban** — and works a little differently:
 
 - Every item takes a second press, and says what it costs first.
 - A ban has no reason field. YouTube doesn't take one.
+- A ban or a timeout doesn't remove what they've already said. YouTube leaves it up, so the
+  dock and the overlay do too — delete the ones you want gone.
+- YouTube doesn't tell someone they're banned. Their messages still show up for them, and for
+  nobody else.
 - **Undo** is there after a ban, not after a timeout: YouTube won't lift a timeout early, so
   it runs out by itself.
 - Unbanning needs the ban's own ID, which only Chatwright's own bans have. Someone banned in

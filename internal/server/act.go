@@ -46,6 +46,7 @@ type Subject struct {
 	RoomID    string // Twitch: the room a delete goes to
 	DataAPI   bool   // YouTube: MessageID is a Data API ID
 	VideoID   string // YouTube: the broadcast the source is on, if any
+	OwnerID   string // YouTube: the channel that broadcast is on, if known
 }
 
 // Modes are Twitch chat settings to change; nil leaves one as it is.
@@ -239,7 +240,7 @@ func (s *Server) checkAction(platform, name string, body *jsjson.Object) (Action
 	needSubject := func(messageOnly bool) {
 		a.Subject, refused = s.resolveSubject(platform, body, messageOnly)
 		if refused == nil && platform == "youtube" && s.opts.SourceVideo != nil {
-			a.Subject.VideoID = s.opts.SourceVideo(a.Subject.Source)
+			a.Subject.VideoID, a.Subject.OwnerID = s.opts.SourceVideo(a.Subject.Source)
 		}
 	}
 	needSource := func() {

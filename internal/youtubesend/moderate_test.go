@@ -55,7 +55,7 @@ func FuzzDataAPIMessageID(f *testing.F) {
 }
 
 func subject() server.Subject {
-	return server.Subject{Source: "bbbb2222", Channel: "Example Channel", UserKey: viewer, UserID: viewer, MessageID: measured[0][0], VideoID: video}
+	return server.Subject{Source: "bbbb2222", Channel: "Example Channel", UserKey: viewer, UserID: viewer, MessageID: measured[0][0], VideoID: video, OwnerID: "UCownerownerownerownerow"}
 }
 
 func (r *rig) act(t *testing.T, a server.Action) server.SendResult {
@@ -110,7 +110,7 @@ func TestBanAndTimeoutRequests(t *testing.T) {
 }
 
 // Unbanning uses the ID the ban came back with, after a restart too, and
-// only in the chat it was made in.
+// only on the channel it was made on.
 func TestUnbanUsesTheBansOwnID(t *testing.T) {
 	r := setup(t, true)
 	unban := server.Action{Name: "unban", Subject: subject()}
@@ -133,10 +133,12 @@ func TestUnbanUsesTheBansOwnID(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.sender = New(Options{Store: secrets.New(r.file, secrets.Options{}), Endpoints: r.g.endpoints(), Now: r.clock.now})
+	// a source gets a new ID on every start
+	unban.Subject.Source = "dddd4444"
 	elsewhere := unban
-	elsewhere.Subject.Source = "cccc3333"
+	elsewhere.Subject.OwnerID = "UCanotheranotheranothera"
 	if res := r.act(t, elsewhere); res.Code != "not_found" {
-		t.Errorf("another chat: %+v", res)
+		t.Errorf("another channel: %+v", res)
 	}
 	if res := r.act(t, unban); !res.OK {
 		t.Fatalf("unban: %+v", res)
@@ -280,5 +282,18 @@ func TestActionStatusAndSignedOut(t *testing.T) {
 	r.sender.o.ActionsWanted = func() bool { panic("boom") }
 	if r.sender.actionsWanted() {
 		t.Error("a panic reads as on")
+	}
+}
+
+// With no channel ID from the watch page, a ban is kept by source, which
+// lasts until a restart.
+func TestBanKeyWithoutAnOwner(t *testing.T) {
+	sub := subject()
+	if got := banKey(sub); got != sub.OwnerID+":"+viewer {
+		t.Errorf("with an owner: %s", got)
+	}
+	sub.OwnerID = ""
+	if got := banKey(sub); got != "bbbb2222:"+viewer {
+		t.Errorf("without: %s", got)
 	}
 }

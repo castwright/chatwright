@@ -175,19 +175,21 @@ func (a *App) ActionSource(id string) (platform, channel string, ok bool) {
 	return e.Platform, e.Channel, ok
 }
 
-// ActionVideo is the broadcast a YouTube source is on, or "".
-func (a *App) ActionVideo(id string) string {
+// ActionVideo is the broadcast a YouTube source is on and the channel ID it's
+// on; "" for what isn't known.
+func (a *App) ActionVideo(id string) (video, owner string) {
 	if id == EngineSourceID {
 		if a.EngineLive == nil {
-			return ""
+			return "", ""
 		}
-		video, _, _, live := a.EngineLive()
+		video, owner, _, live := a.EngineLive()
 		if !live {
-			return ""
+			return "", ""
 		}
-		return video
+		return video, owner
 	}
-	return a.readerInfo(id).VideoID
+	r := a.readerInfo(id)
+	return r.VideoID, r.OwnerChannelID
 }
 
 // start builds and starts the reader for e, if its platform has one.
