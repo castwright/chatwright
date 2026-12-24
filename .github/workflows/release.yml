@@ -1,7 +1,10 @@
 name: release
 
 # Builds every target when release-please publishes a release, and attaches
-# the archives plus SHA256SUMS to it. release-please publishes with
+# the archives plus SHA256SUMS to it. Linux and Windows go up as soon as
+# they're built; macOS is added when GitHub has found a Mac to sign it on,
+# which can take hours. If that part fails, rerun the failed jobs: what's
+# already up stays. release-please publishes with
 # RELEASE_PLEASE_PAT, which is what lets this workflow fire (a release made
 # with the default token triggers nothing). workflow_dispatch rebuilds an
 # existing release by tag; with upload off it only builds, which is how a
@@ -206,18 +209,34 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [build, build-macos]
+    needs: build
     if: github.event_name == 'release' || inputs.upload
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7 # for the script; not the tag, which may be older than it
       - uses: actions/download-artifact@v8
         with:
           path: dist
+          pattern: "{linux,windows}-*"
           merge-multiple: true
-      - name: Checksums
-        working-directory: dist
-        run: sha256sum chatwright_* > SHA256SUMS && cat SHA256SUMS
       - name: Upload to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+        run: .github/scripts/publish.sh "$TAG" dist
+
+  # After publish, so the two never write SHA256SUMS at once.
+  publish-macos:
+    needs: [build-macos, publish]
+    if: github.event_name == 'release' || inputs.upload
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          pattern: "darwin-*"
+          merge-multiple: true
+      - name: Add to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/publish.sh "$TAG" dist

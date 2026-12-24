@@ -1,0 +1,70 @@
+name: CI macOS
+
+# CI's macOS half. GitHub can take hours to find a Mac, so it's a workflow of
+# its own: the release PR merges on CI, and doesn't wait for this. A job that
+# failed with no steps never got a Mac; `gh run rerun <id> --failed` asks again.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  go-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+
+  # release.yml's signing step, run against a throwaway self-signed
+  # "Developer ID Application" identity trusted on this runner only. It proves
+  # the keychain, codesign and checks before a release relies on them.
+  # Notarization needs Apple and the real secrets, so it isn't covered.
+  sign-dry-run:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build
+        env:
+          CGO_ENABLED: "0"
+        run: go build -trimpath -ldflags "-s -w" -o "$RUNNER_TEMP/chatwright" .
+      - name: Throwaway identity
+        run: |
+          d="$RUNNER_TEMP/id"; mkdir -p "$d"; cd "$d"
+          cat > id.cnf <<'CNF'
+          [req]
+          distinguished_name = dn
+          prompt = no
+          x509_extensions = ext
+          [dn]
+          CN = Developer ID Application: Chatwright CI (TEST000000)
+          [ext]
+          basicConstraints = critical, CA:false
+          keyUsage = critical, digitalSignature
+          extendedKeyUsage = critical, codeSigning
+          CNF
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -config id.cnf -keyout key.pem -out cert.pem
+          pass="$(uuidgen)"
+          openssl pkcs12 -export -inkey key.pem -in cert.pem -passout "pass:$pass" \
+            -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -out id.p12
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain cert.pem
+          {
+            echo "MACOS_CERT_P12=$(base64 -i id.p12 | tr -d '\n')"
+            echo "MACOS_CERT_PASSWORD=$pass"
+          } >> "$GITHUB_ENV"
+      - name: Sign (release.yml's script)
+        run: .github/scripts/macos-sign.sh "$RUNNER_TEMP/chatwright"
+      - name: The signed binary runs
+        run: |
+          test "$("$RUNNER_TEMP/chatwright" --version)" = dev
+          codesign -dv "$RUNNER_TEMP/chatwright" 2>&1 | grep -E 'Authority|Timestamp|flags'
