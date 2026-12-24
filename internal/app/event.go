@@ -236,3 +236,16 @@ func EventLine(id string, author Author, system string, ev Event) []Field {
 		{"event", ev},
 	}
 }
+
+// lineEvent is the event a line carries (EventLine) and the line's ID.
+func lineEvent(fields []Field) (line string, ev Event, ok bool) {
+	for _, f := range fields {
+		switch f.Key {
+		case "id":
+			line, _ = f.Value.(string)
+		case "event":
+			ev, ok = f.Value.(Event)
+		}
+	}
+	return line, ev, ok
+}

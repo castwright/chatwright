@@ -65,8 +65,9 @@ type Options struct {
 }
 
 type client struct {
-	out  chan []byte
-	gone chan struct{}
+	out    chan []byte
+	gone   chan struct{}
+	events bool // asked for typed events: /events?events=1
 }
 
 // listener is a Listen subscriber: it gets each frame's JSON, without the
@@ -187,11 +188,16 @@ func (h *Hub) sendListeners(payload []byte) {
 // sendClients queues raw SSE bytes for every client.
 func (h *Hub) sendClients(f []byte) {
 	for c := range h.clients {
-		select {
-		case c.out <- f:
-		default:
-			h.drop(c)
-		}
+		h.queue(c, f)
+	}
+}
+
+// queue queues raw SSE bytes for one client, dropping it if it's full.
+func (h *Hub) queue(c *client, f []byte) {
+	select {
+	case c.out <- f:
+	default:
+		h.drop(c)
 	}
 }
 
@@ -328,6 +334,25 @@ func (h *Hub) Notify(v any) {
 	h.do(func() { h.sendListeners(frame(v)) })
 }
 
+// Event sends v to the clients that asked for typed events with
+// /events?events=1 (#237), and to nobody else: the pages don't ask, and the
+// Castwright adapter hears from Notify and the chat lines. It's never kept,
+// so a client that reconnects isn't told about the same raid twice.
+func (h *Hub) Event(v any) {
+	h.do(func() {
+		var f []byte
+		for c := range h.clients {
+			if !c.events {
+				continue
+			}
+			if f == nil {
+				f = sse(frame(v))
+			}
+			h.queue(c, f)
+		}
+	})
+}
+
 // History returns a copy of the current history (for tests and /api/state).
 func (h *Hub) History() []Msg {
 	var out []Msg
@@ -402,7 +427,8 @@ func (h *Hub) hello() []byte {
 	}{"hello", hist, h.sources, h.viewers, h.raid}))
 }
 
-// ServeHTTP is GET /events.
+// ServeHTTP is GET /events. With ?events=1 the client gets typed events too
+// (Event).
 func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	flusher, _ := w.(http.Flusher)
 	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
@@ -410,7 +436,7 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Connection", "keep-alive")
 	w.WriteHeader(http.StatusOK)
 
-	c := &client{out: make(chan []byte, h.opts.Buffer), gone: make(chan struct{})}
+	c := &client{out: make(chan []byte, h.opts.Buffer), gone: make(chan struct{}), events: r.URL.Query().Get("events") == "1"}
 	var hello []byte
 	h.do(func() {
 		hello = h.hello()

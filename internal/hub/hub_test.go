@@ -30,8 +30,13 @@ type stream struct {
 // decoded as JSON, comment lines as {":": text}.
 func open(t *testing.T, srv *httptest.Server) *stream {
 	t.Helper()
+	return openAt(t, srv, "/events")
+}
+
+func openAt(t *testing.T, srv *httptest.Server, path string) *stream {
+	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/events", nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+path, nil)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		cancel()
@@ -468,5 +473,42 @@ func TestRaidGoesToPagesAndHello(t *testing.T) {
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("no listener frame")
+	}
+}
+
+// #237: typed events go only to clients that ask with ?events=1. Pages and
+// the Castwright adapter get what they always did, and history has none.
+func TestEventReachesOnlyClientsThatAsk(t *testing.T) {
+	h, srv := newHub(t, Options{})
+	asked := openAt(t, srv, "/events?events=1")
+	page, off := open(t, srv), openAt(t, srv, "/events?events=0")
+	for _, s := range []*stream{asked, page, off} {
+		s.next() // :ok
+		s.next() // hello
+	}
+	frames, _, stop := h.Listen(4)
+	defer stop()
+	h.Event(map[string]string{"type": "event", "line": "l1"})
+	h.Publish(msg("m1", "s1", "a"))
+	if f := asked.next(); f["type"] != "event" || f["line"] != "l1" {
+		t.Errorf("asked, but got %v first", f)
+	}
+	for name, s := range map[string]*stream{"asked": asked, "page": page, "events=0": off} {
+		if f := s.next(); f["type"] != "msg" {
+			t.Errorf("%s got %v, want the message", name, f)
+		}
+	}
+	select {
+	case b := <-frames:
+		if !strings.Contains(string(b), `"type":"msg"`) {
+			t.Errorf("listener got %s first, want the message", b)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("no listener frame")
+	}
+	late := openAt(t, srv, "/events?events=1")
+	late.next()
+	if hist, _ := late.next()["history"].([]any); len(hist) != 1 {
+		t.Errorf("history = %v, want the message only", hist)
 	}
 }

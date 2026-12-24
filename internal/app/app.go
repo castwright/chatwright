@@ -39,11 +39,13 @@ type Handlers struct {
 	Meta         func(channel string)
 	// Event is a stream event the reader saw, typed, beside the chat line
 	// (line, its ID) that shows it. Pages never see it: only the hub's
-	// listeners do (the Castwright adapter). May be nil.
+	// listeners do (the Castwright adapter), and feed clients that asked for
+	// typed events. May be nil.
 	Event func(line string, ev Event)
 }
 
-// EventNote is the frame Handlers.Event sends to the hub's listeners.
+// EventNote is a typed event as a frame: what Handlers.Event sends to the
+// hub's listeners, and what /events?events=1 sends for every event.
 type EventNote struct {
 	Type     string `json:"type"` // "event"
 	Source   string `json:"source"`
@@ -399,6 +401,11 @@ func (a *App) handlers(id, platform string) Handlers {
 				return
 			}
 			a.publish(e.Platform, BuildMsg(fields, e, a.now()))
+			// An EventSub line carries its event itself (EventLine), which is
+			// where the Castwright adapter reads it.
+			if line, ev, ok := lineEvent(fields); ok {
+				a.feedEvent(EventNote{Type: "event", Source: id, Platform: platform, Line: line, Event: ev})
+			}
 		},
 		Remove:       a.Hub.Remove,
 		RemoveAuthor: func(key string) { a.Hub.RemoveAuthor(id, key) },
@@ -418,8 +425,18 @@ func (a *App) handlers(id, platform string) Handlers {
 			}
 		},
 		Event: func(line string, ev Event) {
-			a.Hub.Notify(EventNote{Type: "event", Source: id, Platform: platform, Line: line, Event: ev})
+			n := EventNote{Type: "event", Source: id, Platform: platform, Line: line, Event: ev}
+			a.Hub.Notify(n)
+			a.feedEvent(n)
 		},
+	}
+}
+
+// feedEvent sends an event to the feed clients that asked for them (#237):
+// the kinds Castwright knows, so they get what it would.
+func (a *App) feedEvent(n EventNote) {
+	if n.Event.Forwarded() {
+		a.Hub.Event(n)
 	}
 }
 

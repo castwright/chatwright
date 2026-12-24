@@ -506,7 +506,8 @@ platform's official API can do the same job, it's an option you switch on — an
   an update.
 - The server serves the panel and the overlay and pushes messages over SSE.
   Everything is local; the only outbound requests go to Twitch, YouTube and the
-  emote services.
+  emote services. Your own programs can read the same feed, chat and typed stream
+  events both: [docs/EVENT-FEED.md](docs/EVENT-FEED.md).
 
 ## What's different from multichat
 
@@ -522,6 +523,8 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
 - **Clear chat on the dock.** multichat only had it on the panel.
 - **Twitch events.** IRC doesn't carry follows, redemptions, hype trains, polls
   and the rest, so multichat never showed them. See [Twitch events](#twitch-events).
+- **Typed stream events on the feed**, for programs that ask. See
+  [The event feed](docs/EVENT-FEED.md).
 - **Channel actions.** Delete, time out and ban from the dock on Twitch and
   YouTube, plus warnings, chat modes, shoutouts, announcements and raids on
   Twitch. Off until you turn them on. See
