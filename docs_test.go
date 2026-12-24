@@ -6,6 +6,7 @@ package main
 // absolute or relative, names a file that exists.
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -99,7 +100,8 @@ func TestLinksToRepoFilesExist(t *testing.T) {
 var docURL = regexp.MustCompile("http://(?:127\\.0\\.0\\.1|192\\.168\\.[0-9x.]+):3131(/[^\\s)*`\"\u2026]*)?")
 
 func TestDocsAddressesAreServed(t *testing.T) {
-	srv := server.New(server.Options{Pages: pages(), Port: 3131})
+	feed := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }) // the hub, when it runs
+	srv := server.New(server.Options{Pages: pages(), Port: 3131, Events: feed})
 	files, _ := filepath.Glob("docs/*.md")
 	checked, lanChecked := 0, 0
 	for _, f := range append(files, "README.md") {

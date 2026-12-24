@@ -79,6 +79,11 @@ func TestTwitchEventsFromTheBinary(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer resp.Body.Close()
+	typed, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/events?events=1", a.port)) // #237
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer typed.Body.Close()
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	conn.WriteText(`{"metadata":{"message_id":"f1","message_type":"notification","message_timestamp":"` + now + `","subscription_type":"channel.follow"},"payload":{"subscription":{"type":"channel.follow"},"event":{"user_id":"42","user_login":"newfan","user_name":"NewFan","followed_at":"` + now + `"}}}`)
 	line := make(chan string, 1)
@@ -106,6 +111,34 @@ func TestTwitchEventsFromTheBinary(t *testing.T) {
 	src, _ := srcs[0].(map[string]any)
 	if msg["system"] != "NewFan followed!" || msg["source"] != src["id"] || msg["channel"] != "examplechannel" || ev["kind"] != "follow" || ev["platform_id"] != "f1" {
 		t.Errorf("line %v", msg)
+	}
+
+	// a client that asked gets the event as a frame of its own (#237)
+	note := make(chan string, 1)
+	go func() {
+		sc := bufio.NewScanner(typed.Body)
+		sc.Buffer(make([]byte, 1<<20), 1<<20)
+		for sc.Scan() {
+			if strings.HasPrefix(sc.Text(), `data: {"type":"event"`) {
+				note <- strings.TrimPrefix(sc.Text(), "data: ")
+				return
+			}
+		}
+	}()
+	select {
+	case l := <-note:
+		var n struct {
+			Source, Platform, Line string
+			Event                  struct{ Kind, Platform_ID string }
+		}
+		if err := json.Unmarshal([]byte(l), &n); err != nil {
+			t.Fatal(err)
+		}
+		if n.Source != src["id"] || n.Platform != "twitch" || n.Line != "tw:es:f1" || n.Event.Kind != "follow" || n.Event.Platform_ID != "f1" {
+			t.Errorf("event frame %s", l)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("no event frame on /events?events=1")
 	}
 
 	// a second copy doesn't own the sign-in: no connection, and it says why
