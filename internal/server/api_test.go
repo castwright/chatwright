@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net"
@@ -13,6 +14,8 @@ import (
 	"syscall"
 	"testing"
 	"testing/fstest"
+
+	"github.com/castwright/chatwright/internal/emotes"
 )
 
 func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
@@ -41,6 +44,18 @@ func TestState(t *testing.T) {
 	s.ServeHTTP(rec, req)
 	if rec.Code != 200 {
 		t.Errorf("LAN Host: status %d", rec.Code)
+	}
+}
+
+func TestEmotesRoute(t *testing.T) {
+	s := New(Options{Pages: fstest.MapFS{}, Emotes: func(context.Context) []emotes.Channel {
+		return []emotes.Channel{{Login: "a", ID: "1", Emotes: []emotes.Emote{}}}
+	}})
+	if rec := get(t, s, "/api/emotes"); rec.Code != 200 || rec.Body.String() != `{"channels":[{"login":"a","id":"1","emotes":[]}]}` {
+		t.Errorf("status %d, body %s", rec.Code, rec.Body.String())
+	}
+	if rec := get(t, New(Options{Pages: fstest.MapFS{}}), "/api/emotes"); rec.Code != 404 {
+		t.Errorf("not wired: status %d, want 404", rec.Code)
 	}
 }
 

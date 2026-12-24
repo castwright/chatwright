@@ -28,7 +28,8 @@ var eventLines = []struct {
 	})},
 	{"redemption", EventLine("tw:es:r1", Author{"Viewer", nil, []string{}, str("viewer")}, "Viewer redeemed Hydrate (500)", Event{
 		PlatformID: "r1", At: "2026-12-06T20:01:02Z", Platform: "twitch", Kind: KindRedemption,
-		User: EventUser{ID: "123", Login: "viewer", Display: "Viewer"},
+		User:   EventUser{ID: "123", Login: "viewer", Display: "Viewer"},
+		Reward: &Reward{ID: "92af127c-7326-4483-a52b-b0da0be61c01", Title: "Hydrate"},
 	})},
 	{"hype_train_begin", EventLine("tw:es:h1", Author{"Hype Train", nil, []string{}, nil}, "Hype Train level 1!", Event{
 		PlatformID: "h1", At: "2026-12-06T20:01:02Z", Platform: "twitch", Kind: KindHypeTrain,
@@ -146,6 +147,8 @@ func TestEventValidate(t *testing.T) {
 		{func(e *Event) { e.User.Display = strings.Repeat("é", MaxEventName+1) }, "user.display"},
 		{func(e *Event) { e.Message = strings.Repeat("m", MaxEventMessage+1) }, "message"},
 		{func(e *Event) { e.PlatformID = strings.Repeat("p", MaxEventPlatformID+1) }, "platform_id"},
+		{func(e *Event) { e.Reward = &Reward{ID: strings.Repeat("r", MaxEventPlatformID+1)} }, "reward.id"},
+		{func(e *Event) { e.Reward = &Reward{Title: strings.Repeat("t", MaxEventName+1)} }, "reward.title"},
 		{func(e *Event) { e.At = "" }, "`at`"},
 		{func(e *Event) { e.At = "2026-12-06 20:00:00Z" }, "`at`"},
 		{func(e *Event) { e.At = "2026-12-06T20:00:00" }, "`at`"},

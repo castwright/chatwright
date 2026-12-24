@@ -1,10 +1,7 @@
 name: release
 
 # Builds every target when release-please publishes a release, and attaches
-# the archives plus SHA256SUMS to it. Linux and Windows go up as soon as
-# they're built; macOS is added when GitHub has found a Mac to sign it on,
-# which can take hours. If that part fails, rerun the failed jobs: what's
-# already up stays. release-please publishes with
+# the archives plus SHA256SUMS to it (Linux and Windows without waiting for macOS). release-please publishes with
 # RELEASE_PLEASE_PAT, which is what lets this workflow fire (a release made
 # with the default token triggers nothing). workflow_dispatch rebuilds an
 # existing release by tag; with upload off it only builds, which is how a
@@ -38,6 +35,16 @@ permissions:
 
 env:
   TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+  # Upload this job's archives, then checksum every archive the release now
+  # has, from either publish job, and replace SHA256SUMS.
+  ATTACH: |
+    set -euo pipefail
+    ls dist
+    gh release upload "$TAG" dist/chatwright_* --clobber --repo "$GITHUB_REPOSITORY"
+    mkdir all
+    gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir all --pattern 'chatwright_*'
+    (cd all && sha256sum chatwright_* > SHA256SUMS && cat SHA256SUMS)
+    gh release upload "$TAG" all/SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
 
 jobs:
   build:
@@ -208,35 +215,47 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  # Each half attaches its own archives as soon as it's built, so a macOS
+  # runner that never turns up doesn't hold back the Linux and Windows ones.
+  # Both then rebuild SHA256SUMS over every archive on the release; the
+  # concurrency group keeps the two from racing on it.
   publish:
     needs: build
     if: github.event_name == 'release' || inputs.upload
     runs-on: ubuntu-latest
+    concurrency:
+      group: release-attach-${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+      cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v7 # for the script; not the tag, which may be older than it
       - uses: actions/download-artifact@v8
         with:
           path: dist
-          pattern: "{linux,windows}-*"
+          pattern: linux-*
           merge-multiple: true
-      - name: Upload to the release
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          pattern: windows-*
+          merge-multiple: true
+      - name: Attach and rebuild SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/scripts/publish.sh "$TAG" dist
+        run: bash -c "$ATTACH"
 
-  # After publish, so the two never write SHA256SUMS at once.
   publish-macos:
-    needs: [build-macos, publish]
+    needs: build-macos
     if: github.event_name == 'release' || inputs.upload
     runs-on: ubuntu-latest
+    concurrency:
+      group: release-attach-${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+      cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           path: dist
-          pattern: "darwin-*"
+          pattern: darwin-*
           merge-multiple: true
-      - name: Add to the release
+      - name: Attach and rebuild SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/scripts/publish.sh "$TAG" dist
+        run: bash -c "$ATTACH"

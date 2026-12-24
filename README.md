@@ -66,6 +66,8 @@ the overlay.
 
 - Linux / macOS: `./chatwright`
 - Windows: `chatwright.exe`
+- No macOS archive on the newest release? It's built separately and can land hours
+  after the others. Wait for it, or take the newest release that has one.
 - macOS builds after 0.23.3 are signed with a Developer ID and notarized by Apple,
   so they run without a Gatekeeper prompt. 0.23.3 and older aren't: clear the
   quarantine flag once with `xattr -d com.apple.quarantine chatwright`.

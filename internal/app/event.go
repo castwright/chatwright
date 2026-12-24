@@ -27,7 +27,18 @@ type Event struct {
 	// is the gift's own PlatformID, when it's known.
 	Gifted         bool   `json:"gifted,omitempty"`
 	GiftPlatformID string `json:"gift_platform_id,omitempty"`
-	Test           bool   `json:"test,omitempty"` // a fake event: shown, never counted
+	// Reward is which channel-points reward a redemption was, so a program
+	// can act on one and not another.
+	Reward *Reward `json:"reward,omitempty"`
+	Test   bool    `json:"test,omitempty"` // a fake event: shown, never counted
+}
+
+// Reward is a channel-points reward as Twitch names it: Castwright's
+// Reward. ID is Twitch's id for a custom reward; built-in rewards have
+// none, only a title.
+type Reward struct {
+	ID    string `json:"id,omitempty"`
+	Title string `json:"title,omitempty"`
 }
 
 // EventUser is who did it: only these fields, nothing else from a payload.
@@ -156,6 +167,8 @@ func (e Event) Validate() error {
 		{"user.display", e.User.Display, MaxEventName},
 		{"message", e.Message, MaxEventMessage},
 		{"platform_id", e.PlatformID, MaxEventPlatformID},
+		{"reward.id", e.rewardPart(func(r *Reward) string { return r.ID }), MaxEventPlatformID},
+		{"reward.title", e.rewardPart(func(r *Reward) string { return r.Title }), MaxEventName},
 	} {
 		if utf8.RuneCountInString(f.s) > f.max {
 			return fmt.Errorf("`%s` is longer than %d characters", f.what, f.max)
@@ -171,6 +184,13 @@ func (e Event) Validate() error {
 		return fmt.Errorf("`%s` isn't a three-letter currency code", m.Currency)
 	}
 	return nil
+}
+
+func (e Event) rewardPart(f func(*Reward) string) string {
+	if e.Reward == nil {
+		return ""
+	}
+	return f(e.Reward)
 }
 
 func amountFits(a Amount, kind string) bool {

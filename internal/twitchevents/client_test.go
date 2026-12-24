@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/castwright/chatwright/internal/app"
 	"github.com/castwright/chatwright/internal/oauth"
@@ -296,7 +297,7 @@ func TestSubscribesAndShows(t *testing.T) {
 	if lines[0] != want {
 		t.Errorf("follow line\n got %s\nwant %s", lines[0], want)
 	}
-	want = `{"id":"tw:es:r1","kind":"system","author":{"name":"Viewer","color":null,"roles":[],"key":"viewer"},"parts":[],"system":"Viewer redeemed Hydrate (500)","event":{"platform_id":"r1","at":"2026-12-06T19:59:58Z","platform":"twitch","kind":"redemption","user":{"id":"77","login":"viewer","display":"Viewer"}}}`
+	want = `{"id":"tw:es:r1","kind":"system","author":{"name":"Viewer","color":null,"roles":[],"key":"viewer"},"parts":[],"system":"Viewer redeemed Hydrate (500)","event":{"platform_id":"r1","at":"2026-12-06T19:59:58Z","platform":"twitch","kind":"redemption","user":{"id":"77","login":"viewer","display":"Viewer"},"reward":{"id":"x","title":"Hydrate"}}}`
 	if lines[1] != want {
 		t.Errorf("redemption line\n got %s\nwant %s", lines[1], want)
 	}
@@ -328,7 +329,7 @@ func TestDuplicateAndStaleDropped(t *testing.T) {
 }
 
 // Twitch's built-in rewards show as redemption lines with the reward's
-// name and cost. The viewer's message isn't repeated (IRC shows it), a
+// name and cost, and the typed event carries that name as its reward. The viewer's message isn't repeated (IRC shows it), a
 // redelivery shows once, and a type Twitch adds later still reads.
 func TestBuiltinRewards(t *testing.T) {
 	srv := newServer(t)
@@ -348,7 +349,7 @@ func TestBuiltinRewards(t *testing.T) {
 	eventually(t, "six lines", func() bool { return len(s.rec.get(&s.rec.lines)) == 6 })
 	time.Sleep(50 * time.Millisecond)
 	l := s.rec.get(&s.rec.lines)
-	want := `{"id":"tw:es:b1","kind":"system","author":{"name":"Viewer","color":null,"roles":[],"key":"viewer"},"parts":[],"system":"Viewer redeemed Highlight My Message (100)","event":{"platform_id":"b1","at":"2026-12-06T19:59:57Z","platform":"twitch","kind":"redemption","user":{"id":"77","login":"viewer","display":"Viewer"}}}`
+	want := `{"id":"tw:es:b1","kind":"system","author":{"name":"Viewer","color":null,"roles":[],"key":"viewer"},"parts":[],"system":"Viewer redeemed Highlight My Message (100)","event":{"platform_id":"b1","at":"2026-12-06T19:59:57Z","platform":"twitch","kind":"redemption","user":{"id":"77","login":"viewer","display":"Viewer"},"reward":{"title":"Highlight My Message"}}}`
 	if len(l) != 6 || l[0] != want {
 		t.Fatalf("lines = %v\nwant first %s", l, want)
 	}
@@ -356,11 +357,31 @@ func TestBuiltinRewards(t *testing.T) {
 		if !strings.Contains(l[i+1], `"system":"Viewer redeemed `+name+` (100)"`) {
 			t.Errorf("line %d = %s, want %q", i+1, l[i+1], name)
 		}
+		if !strings.Contains(l[i+1], `"reward":{"title":"`+name+`"}`) {
+			t.Errorf("line %d = %s, want the event's reward titled %q", i+1, l[i+1], name)
+		}
 	}
 	for _, line := range l {
 		if strings.Contains(line, "Hello world") {
 			t.Errorf("message repeated: %s", line)
 		}
+	}
+}
+
+// A redemption's reward is cut to Castwright's limits, and left out when
+// Twitch names nothing, so the engine never refuses the event over it.
+func TestRewardLimits(t *testing.T) {
+	if r := reward("", ""); r != nil {
+		t.Errorf("empty reward = %+v, want nil", r)
+	}
+	long := strings.Repeat("é", app.MaxEventName+5)
+	r := reward(strings.Repeat("i", app.MaxEventPlatformID+5), long)
+	if r == nil || utf8.RuneCountInString(r.Title) != app.MaxEventName || utf8.RuneCountInString(r.ID) != app.MaxEventPlatformID {
+		t.Fatalf("reward = %+v", r)
+	}
+	ev := app.Event{At: "2026-12-06T20:00:00Z", Platform: "twitch", Kind: app.KindRedemption, User: app.EventUser{Display: "V"}, Reward: r}
+	if err := ev.Validate(); err != nil {
+		t.Errorf("cut reward doesn't validate: %v", err)
 	}
 }
 
