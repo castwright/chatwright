@@ -203,6 +203,8 @@ func TestEmotesLoadOnceOnRoomState(t *testing.T) {
 		}
 		return map[string]string{"catJAM": "https://cdn.7tv.app/emote/x/2x.webp"}
 	}
+	joined := make(chan string, 4)
+	r.Joined = func(channel, room string) { joined <- channel + " " + room }
 	r.Start()
 	srv := <-ft.conns
 	go io.Copy(io.Discard, srv)
@@ -215,6 +217,9 @@ func TestEmotesLoadOnceOnRoomState(t *testing.T) {
 	}
 	if loads.Load() != 1 {
 		t.Errorf("loaded %d times", loads.Load())
+	}
+	if got := <-joined; got != "examplechannel 12345" {
+		t.Errorf("joined %q", got)
 	}
 }
 
@@ -238,7 +243,7 @@ func TestStop(t *testing.T) {
 }
 
 func TestFactory(t *testing.T) {
-	f := Factory(nil, "")
+	f := Factory(nil, nil, "")
 	if _, _, err := f(sources.Entry{URL: "https://www.twitch.tv/"}, app.Handlers{}); !errors.Is(err, ErrNoChannel) {
 		t.Errorf("no channel: %v", err)
 	}

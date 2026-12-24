@@ -40,6 +40,7 @@ type Reader struct {
 	// Seams; zero values mean the real thing.
 	Dial      func(ctx context.Context) (io.ReadWriteCloser, error)
 	Emotes    func(ctx context.Context, roomID string) map[string]string // third-party emotes; nil → none
+	Joined    func(channel, roomID string)                               // told the channel's id once chat gives it; nil → nobody is
 	Sleep     func(ctx context.Context, d time.Duration) bool            // backoff wait; false when stopped
 	Now       func() time.Time
 	Rand      func() float64
@@ -57,15 +58,15 @@ type Reader struct {
 	done      chan struct{}
 }
 
-// Factory builds Twitch readers for the app. emotes may be nil; addr ""
-// means Twitch itself.
-func Factory(emotes func(ctx context.Context, roomID string) map[string]string, addr string) app.Factory {
+// Factory builds Twitch readers for the app. emotes and joined may be nil;
+// addr "" means Twitch itself.
+func Factory(emotes func(ctx context.Context, roomID string) map[string]string, joined func(channel, roomID string), addr string) app.Factory {
 	return func(e sources.Entry, h app.Handlers) (app.Adapter, string, error) {
 		ch := ChannelFromURL(e.URL)
 		if ch == "" {
 			return nil, "", ErrNoChannel
 		}
-		return &Reader{Channel: ch, H: h, Emotes: emotes, Addr: addr}, ch, nil
+		return &Reader{Channel: ch, H: h, Emotes: emotes, Joined: joined, Addr: addr}, ch, nil
 	}
 }
 
@@ -274,6 +275,9 @@ func (r *Reader) handle(line string) {
 		r.mu.Unlock()
 		r.H.Status("live", "")
 	case "ROOMSTATE":
+		if id := m.Tags["room-id"]; id != "" && r.Joined != nil {
+			r.Joined(r.Channel, id)
+		}
 		r.loadEmotes(m.Tags["room-id"])
 	case "PRIVMSG":
 		r.privmsg(m)

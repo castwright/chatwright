@@ -110,6 +110,8 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	// YouTube chat from Castwright's engine while it has it (castwright#529);
 	// the chat page's reader otherwise. Only the Castwright adapter turns it on.
 	var chats *app.App
+	// Each Twitch channel's id and own emotes, for GET /api/emotes.
+	var channelEmotes emotes.Directory
 	ytFeed := ytfeed.New(func(video string) (app.Handlers, bool) { return chats.YouTubeSource(video) },
 		func(line string) { fmt.Fprintln(stdout, "  "+line) }, nil)
 	// The engine's broadcast when no source reads it: Unlisted, or a channel
@@ -117,7 +119,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	ytFeed.SetFallback(func(video string, ch ytfeed.Channel) app.Handlers { return chats.EngineYouTube(video, ch.Title) })
 	chats = &app.App{Store: store, Hub: feed, Readers: map[string]app.Factory{
 		// CHATWRIGHT_TWITCH_IRC points the reader at another IRC server (tests)
-		"twitch": twitch.Factory(emotes.New().For, getenv("CHATWRIGHT_TWITCH_IRC")),
+		"twitch": twitch.Factory(emotes.New().For, channelEmotes.Joined, getenv("CHATWRIGHT_TWITCH_IRC")),
 		// CHATWRIGHT_YOUTUBE_ORIGIN points the reader at another YouTube (tests)
 		"youtube": youtube.GatedFactory(getenv("CHATWRIGHT_YOUTUBE_ORIGIN"), ytFeed),
 	}}
@@ -168,6 +170,20 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 			feed.Raid(*r)
 		},
 	})
+	channelEmotes.Logins = func() (logins []string) {
+		for _, s := range chats.ViewerSources() {
+			if s.Platform == "twitch" && s.Channel != "" {
+				logins = append(logins, s.Channel)
+			}
+		}
+		return logins
+	}
+	channelEmotes.Twitch = func(ctx context.Context, id string) ([]emotes.Emote, error) {
+		if !sendLock.Held { // the sign-in is the other copy's to use
+			return nil, emotes.ErrSignedOut
+		}
+		return twitchSender.ChannelEmotes(ctx, id)
+	}
 	if sendLock.Held {
 		events = &twitchevents.Client{
 			// CHATWRIGHT_TWITCH_EVENTSUB points it at another EventSub (tests)
@@ -251,6 +267,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		Refs:       refs,
 		Moderators: map[string]server.Moderator{"twitch": twitchSender, "youtube": youtubeSender},
 		Source:     chats.ActionSource, SourceVideo: chats.ActionVideo,
+		Emotes: channelEmotes.Channels,
 		State: func() server.State {
 			return server.State{
 				Version: version, Host: cfg.Host, Port: actual,
