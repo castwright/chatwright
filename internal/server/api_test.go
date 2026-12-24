@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net"
@@ -41,6 +42,24 @@ func TestState(t *testing.T) {
 	s.ServeHTTP(rec, req)
 	if rec.Code != 200 {
 		t.Errorf("LAN Host: status %d", rec.Code)
+	}
+}
+
+// GET /api/emotes answers whatever the lister says, ungated and never
+// cached by a browser; without a lister it's not there (#241).
+func TestEmotesRoute(t *testing.T) {
+	s := New(Options{Pages: fstest.MapFS{}, Emotes: func(ctx context.Context) any {
+		return map[string]any{"channels": []any{map[string]any{"login": "examplechannel", "id": "1234", "emotes": nil}}}
+	}})
+	req := httptest.NewRequest(http.MethodGet, "/api/emotes", nil)
+	req.Host = "some-lan-name:3131"
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, req)
+	if rec.Code != 200 || rec.Header().Get("Cache-Control") != "no-store" || rec.Body.String() != `{"channels":[{"emotes":null,"id":"1234","login":"examplechannel"}]}` {
+		t.Errorf("%d %q %s", rec.Code, rec.Header().Get("Cache-Control"), rec.Body.String())
+	}
+	if rec := get(t, New(Options{Pages: fstest.MapFS{}}), "/api/emotes"); rec.Code != 404 {
+		t.Errorf("no lister: status %d, want 404", rec.Code)
 	}
 }
 

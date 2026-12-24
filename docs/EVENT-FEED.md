@@ -73,3 +73,49 @@ right after its line.
 
 Follows, redemptions and hype trains need [Twitch events](TWITCH-EVENTS.md) turned on. Subs,
 gifts, cheers and raids don't.
+
+## Channel emotes
+
+`GET /api/emotes` lists the Twitch channels in your sources, each with its id and its own Twitch
+emotes: sub, follower and Bits. It's for a program that wants to throw the streamer's emotes
+around before chat has used any, without talking to Twitch itself. Like the feed, it needs no
+sign-in to read.
+
+```text
+curl "http://127.0.0.1:3131/api/emotes"
+```
+
+```json
+{
+  "channels": [
+    {
+      "login": "examplechannel",
+      "id": "1234",
+      "emotes": [
+        {
+          "name": "examplHype",
+          "image": "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_0a1b2c3d4e5f/static/light/2.0",
+          "type": "subscriptions",
+          "tier": "1000"
+        },
+        { "name": "examplWave", "image": "https://static-cdn.jtvnw.net/…/2.0", "type": "follower" }
+      ]
+    }
+  ]
+}
+```
+
+- **`id`** is the channel's Twitch id. Chatwright knows it as soon as it has joined the channel's
+  chat, signed in or not, and BTTV, FFZ and 7TV need nothing else to give you their emotes for
+  the channel. Signed in, Chatwright can also ask Twitch for a channel whose chat hasn't joined
+  yet. Until one of those has happened, there's no `id`.
+- **`emotes`** needs the Twitch sign-in on `/setup` — the ordinary one, no extra permission, and
+  nobody has to be subscribed to anything. Without it, `emotes` is `null`. A channel with no
+  emotes of its own has `[]`.
+- **`type`** is Twitch's own word: `subscriptions`, `follower` or `bitstier`. Sub emotes carry
+  their **`tier`** too (`1000`, `2000`, `3000`).
+- **`image`** is the 2x static picture.
+- **`note`**, when it's there, says why something is missing: not signed in, Twitch couldn't be
+  reached, or Twitch's rate limit.
+- **Poll it as often as you like.** A channel's emotes are kept for 10 minutes and a failure
+  holds Twitch off for a minute, so polling never reaches Twitch more than that.

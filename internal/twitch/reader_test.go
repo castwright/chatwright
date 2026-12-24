@@ -218,6 +218,41 @@ func TestEmotesLoadOnceOnRoomState(t *testing.T) {
 	}
 }
 
+// ROOMSTATE's room-id is the channel's id, which GET /api/emotes gives
+// without a sign-in (#241).
+func TestRoomStateTellsTheChannelsID(t *testing.T) {
+	ft := &fakeTwitch{conns: make(chan net.Conn, 4)}
+	ev := &events{}
+	var mu sync.Mutex
+	var heard []string
+	r := readerWithRoom(t, ft, ev, func(channel, id string) {
+		mu.Lock()
+		heard = append(heard, channel+"="+id)
+		mu.Unlock()
+	})
+	r.Start()
+	srv := <-ft.conns
+	go io.Copy(io.Discard, srv)
+	io.WriteString(srv, ":tmi.twitch.tv ROOMSTATE #examplechannel\r\n@room-id=12345 :tmi.twitch.tv ROOMSTATE #examplechannel\r\n")
+	eventually(t, "the room", func() bool { mu.Lock(); defer mu.Unlock(); return len(heard) > 0 })
+	mu.Lock()
+	defer mu.Unlock()
+	if len(heard) != 1 || heard[0] != "examplechannel=12345" {
+		t.Errorf("heard %v", heard)
+	}
+}
+
+// readerWithRoom is newReader with the room hook FactoryWithRooms sets.
+func readerWithRoom(t *testing.T, ft *fakeTwitch, ev *events, room func(channel, id string)) *Reader {
+	r := newReader(t, ft, ev)
+	ad, _, err := FactoryWithRooms(nil, "", room)(sources.Entry{URL: "https://www.twitch.tv/examplechannel"}, app.Handlers{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Room = ad.(*Reader).Room
+	return r
+}
+
 func TestStop(t *testing.T) {
 	ft := &fakeTwitch{conns: make(chan net.Conn, 4)}
 	ev := &events{}

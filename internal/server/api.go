@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -22,6 +23,11 @@ type State struct {
 	Sources any      `json:"sources"`
 	Viewers any      `json:"viewers"`
 }
+
+// Emotes is GET /api/emotes: the Twitch channels in the sources, with
+// their ids and own emotes (#241). Ungated like /api/state; it's public
+// data, and holds nothing from the sign-in but what Twitch shows anyone.
+type Emotes func(ctx context.Context) any
 
 // writeJSON is multichat server.js's json(): status, content type, body.
 func writeJSON(w http.ResponseWriter, status int, v any) {

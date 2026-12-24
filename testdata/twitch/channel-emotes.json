@@ -1,0 +1,51 @@
+{
+  "data": [
+    {
+      "id": "emotesv2_0a1b2c3d4e5f",
+      "name": "examplHype",
+      "images": {
+        "url_1x": "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_0a1b2c3d4e5f/static/light/1.0",
+        "url_2x": "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_0a1b2c3d4e5f/static/light/2.0",
+        "url_4x": "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_0a1b2c3d4e5f/static/light/3.0"
+      },
+      "tier": "1000",
+      "emote_type": "subscriptions",
+      "emote_set_id": "301590448",
+      "format": ["static", "animated"],
+      "scale": ["1.0", "2.0", "3.0"],
+      "theme_mode": ["light", "dark"]
+    },
+    {
+      "id": "emotesv2_6a7b8c9d0e1f",
+      "name": "examplWave",
+      "images": {
+        "url_1x": "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_6a7b8c9d0e1f/static/light/1.0"
+      },
+      "tier": "",
+      "emote_type": "follower",
+      "emote_set_id": "0",
+      "format": ["static"],
+      "scale": ["1.0"],
+      "theme_mode": ["light", "dark"]
+    },
+    {
+      "id": "emotesv2_bits0000",
+      "name": "examplBits",
+      "images": {
+        "url_1x": "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_bits0000/static/light/1.0",
+        "url_2x": "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_bits0000/static/light/2.0",
+        "url_4x": "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_bits0000/static/light/3.0"
+      },
+      "tier": "",
+      "emote_type": "bitstier",
+      "emote_set_id": "300374282",
+      "format": ["static"],
+      "scale": ["1.0", "2.0", "3.0"],
+      "theme_mode": ["light", "dark"]
+    },
+    { "id": "no_name", "images": { "url_2x": "https://static-cdn.jtvnw.net/x/2.0" }, "emote_type": "follower" },
+    { "id": "plain_http", "name": "notHttps", "images": { "url_2x": "http://example.com/2.0" }, "emote_type": "follower" },
+    null
+  ],
+  "template": "https://static-cdn.jtvnw.net/emoticons/v2/{{id}}/{{format}}/{{theme_mode}}/{{scale}}"
+}

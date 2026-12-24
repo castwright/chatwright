@@ -63,6 +63,7 @@ type Options struct {
 	Pages    fs.FS        // public/, usually embedded
 	Events   http.Handler // GET /events (the SSE hub); nil → 404
 	State    func() State // GET /api/state; nil → 404
+	Emotes   Emotes       // GET /api/emotes; nil → 404
 	FontsDir string       // the user's fonts/ folder; "" → no fonts
 	// OverlayCSS is the user's own overlay.css in the app folder. When the
 	// file is there, GET /overlay.css serves it instead of the built-in copy
@@ -184,6 +185,9 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request) bool {
 		s.opts.Events.ServeHTTP(w, r)
 	case p == "/api/state" && s.opts.State != nil:
 		writeJSON(w, http.StatusOK, s.opts.State())
+	case p == "/api/emotes" && s.opts.Emotes != nil:
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, http.StatusOK, s.opts.Emotes(r.Context()))
 	case p == "/api/fonts":
 		writeJSON(w, http.StatusOK, s.fontList())
 	case strings.HasPrefix(p, "/fonts/"):

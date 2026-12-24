@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/castwright/chatwright/internal/golden"
 	"github.com/castwright/chatwright/internal/jsjson"
 	"github.com/castwright/chatwright/internal/secrets"
 	"github.com/castwright/chatwright/internal/targets"
@@ -77,6 +78,8 @@ type fakeTwitch struct {
 	mod func(c call) reply
 	// settings scripts Get Chat Settings; nil: slow 30 s, followers 10 min, emote-only
 	settings func(c call) reply
+	// emotes scripts Get Channel Emotes; nil: testdata/twitch/channel-emotes.json
+	emotes func(c call) reply
 }
 
 // modScope is the scope each moderation endpoint needs.
@@ -257,6 +260,18 @@ func (f *fakeTwitch) serve(w http.ResponseWriter, r *http.Request) {
 				"follower_mode": true, "follower_mode_duration": 10, "subscriber_mode": false,
 				"emote_mode": true, "unique_chat_mode": false, "non_moderator_chat_delay": nil,
 			}}}, nil}
+		}
+	case "GET /helix/chat/emotes":
+		switch {
+		case !f.authed(c):
+			rep = invalid
+		case f.emotes != nil:
+			rep = f.emotes(c)
+		default:
+			var body any
+			b, _ := os.ReadFile(golden.Path("twitch", "channel-emotes.json"))
+			json.Unmarshal(b, &body)
+			rep = reply{200, body, nil}
 		}
 	case "POST /helix/moderation/bans", "DELETE /helix/moderation/bans", "DELETE /helix/moderation/chat",
 		"POST /helix/moderation/warnings", "PATCH /helix/chat/settings", "POST /helix/chat/shoutouts",

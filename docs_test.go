@@ -6,6 +6,7 @@ package main
 // absolute or relative, names a file that exists.
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -101,7 +102,8 @@ var docURL = regexp.MustCompile("http://(?:127\\.0\\.0\\.1|192\\.168\\.[0-9x.]+)
 
 func TestDocsAddressesAreServed(t *testing.T) {
 	feed := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }) // the hub, when it runs
-	srv := server.New(server.Options{Pages: pages(), Port: 3131, Events: feed})
+	emotes := func(context.Context) any { return map[string]any{"channels": []any{}} }                      // the lister, when it runs
+	srv := server.New(server.Options{Pages: pages(), Port: 3131, Events: feed, Emotes: emotes})
 	files, _ := filepath.Glob("docs/*.md")
 	checked, lanChecked := 0, 0
 	for _, f := range append(files, "README.md") {

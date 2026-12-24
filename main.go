@@ -19,6 +19,7 @@ import (
 	"github.com/castwright/chatwright/internal/actions"
 	"github.com/castwright/chatwright/internal/app"
 	"github.com/castwright/chatwright/internal/applog"
+	"github.com/castwright/chatwright/internal/channelemotes"
 	"github.com/castwright/chatwright/internal/config"
 	"github.com/castwright/chatwright/internal/emotes"
 	"github.com/castwright/chatwright/internal/gate"
@@ -115,9 +116,20 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	// The engine's broadcast when no source reads it: Unlisted, or a channel
 	// that isn't in the list (castwright#555).
 	ytFeed.SetFallback(func(video string, ch ytfeed.Channel) app.Handlers { return chats.EngineYouTube(video, ch.Title) })
+	// GET /api/emotes (#241): each Twitch source's id, from its chat or the
+	// sign-in, and the channel's own emotes. The sign-in is set below.
+	chanEmotes := &channelemotes.Lister{Logins: func() []string {
+		var out []string
+		for _, e := range store.List() {
+			if e.Platform == "twitch" {
+				out = append(out, twitch.ChannelFromURL(e.URL))
+			}
+		}
+		return out
+	}}
 	chats = &app.App{Store: store, Hub: feed, Readers: map[string]app.Factory{
 		// CHATWRIGHT_TWITCH_IRC points the reader at another IRC server (tests)
-		"twitch": twitch.Factory(emotes.New().For, getenv("CHATWRIGHT_TWITCH_IRC")),
+		"twitch": twitch.FactoryWithRooms(emotes.New().For, getenv("CHATWRIGHT_TWITCH_IRC"), chanEmotes.Room),
 		// CHATWRIGHT_YOUTUBE_ORIGIN points the reader at another YouTube (tests)
 		"youtube": youtube.GatedFactory(getenv("CHATWRIGHT_YOUTUBE_ORIGIN"), ytFeed),
 	}}
@@ -169,6 +181,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		},
 	})
 	if sendLock.Held {
+		chanEmotes.Twitch = twitchSender
 		events = &twitchevents.Client{
 			// CHATWRIGHT_TWITCH_EVENTSUB points it at another EventSub (tests)
 			URL: getenv("CHATWRIGHT_TWITCH_EVENTSUB"), APIBase: twitchHTTP,
@@ -178,6 +191,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		chats.TwitchEventsChanged = func([]string) { kickEvents() }
 		chats.SourcesChanged = kickEvents
 	} else {
+		chanEmotes.NoTwitch = "Each channel's own emotes come from the copy of the server that owns sending."
 		const elsewhere = "Twitch events come from the copy of the server that owns sending."
 		chats.SetTwitchEventsStatus("offline", elsewhere)
 		chats.TwitchEventsChanged = func([]string) { chats.SetTwitchEventsStatus("offline", elsewhere) }
@@ -230,6 +244,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		Ignore:       chats,
 		Pages:        pages(),
 		Events:       feed,
+		Emotes:       func(ctx context.Context) any { return chanEmotes.Emotes(ctx) },
 		FontsDir:     fontsDir,
 		OverlayCSS:   filepath.Join(dir, "overlay.css"),
 		ThemesDir:    themesDir,

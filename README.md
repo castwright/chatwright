@@ -523,8 +523,8 @@ Behaviour is meant to be identical — that's the point of the port. What isn't:
 - **Clear chat on the dock.** multichat only had it on the panel.
 - **Twitch events.** IRC doesn't carry follows, redemptions, hype trains, polls
   and the rest, so multichat never showed them. See [Twitch events](#twitch-events).
-- **Typed stream events on the feed**, for programs that ask. See
-  [The event feed](docs/EVENT-FEED.md).
+- **Typed stream events on the feed**, for programs that ask, and each Twitch channel's own
+  emotes at `GET /api/emotes`. See [The event feed](docs/EVENT-FEED.md).
 - **Channel actions.** Delete, time out and ban from the dock on Twitch and
   YouTube, plus warnings, chat modes, shoutouts, announcements and raids on
   Twitch. Off until you turn them on. See

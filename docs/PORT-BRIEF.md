@@ -101,8 +101,8 @@ Routes behind the gate:
 
 Event types on `/events`: `hello` (history, sources, viewers), `msg`,
 `remove`, `removeAuthor`, `clear`, `status`, `viewers`. A heartbeat comment is
-written every 25 seconds. What Chatwright has added since is in
-[EVENT-FEED.md](EVENT-FEED.md).
+written every 25 seconds. What Chatwright has added since, typed events and
+`GET /api/emotes`, is in [EVENT-FEED.md](EVENT-FEED.md).
 
 Files written beside the executable: `config.json`, `secrets.json`,
 `sending.lock`, `error.log`, and a `fonts/` folder the user fills.
