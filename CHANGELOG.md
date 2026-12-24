@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.3.0](https://github.com/castwright/chatwright/compare/v2.2.0...v2.3.0) (2026-12-24)
+
+
+### Features
+
+* **server:** list the channel's own Twitch emotes at /api/emotes ([#241](https://github.com/castwright/chatwright/issues/241)) ([07220e9](https://github.com/castwright/chatwright/commit/07220e92c456c4c59f6a7d0e71ccf55120eb3bc4))
+* **twitch:** name the redeemed reward in the typed event ([b48678d](https://github.com/castwright/chatwright/commit/b48678d3ba44a59ddde839e9cbfa0b2a60d84e64))
+* **twitch:** name the redeemed reward in the typed event ([#240](https://github.com/castwright/chatwright/issues/240)) ([e717376](https://github.com/castwright/chatwright/commit/e717376eb89f249dc98d3f339de97d46d376379b))
+
 ## [2.2.0](https://github.com/castwright/chatwright/compare/v2.1.2...v2.2.0) (2026-12-24)
 
 
