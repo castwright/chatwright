@@ -57,6 +57,7 @@ type fakeTwitch struct {
 	asked       string
 	chat, users func(c call) reply
 	streams     func(c call) reply
+	emotes      func(c call) reply
 	revoked     []string
 	calls       []call
 	// a refresh answer is held until hold is closed; seen is closed when one arrives
@@ -199,6 +200,15 @@ func (f *fakeTwitch) serve(w http.ResponseWriter, r *http.Request) {
 			rep = f.streams(c)
 		default:
 			rep = reply{200, map[string]any{"data": []any{map[string]any{"user_login": "examplechannel", "type": "live", "viewer_count": 42, "started_at": "2026-11-20T10:00:00Z"}}}, nil}
+		}
+	case "GET /helix/chat/emotes":
+		switch {
+		case !f.authed(c):
+			rep = invalid
+		case f.emotes != nil:
+			rep = f.emotes(c)
+		default:
+			rep = reply{200, map[string]any{"data": []any{}}, nil}
 		}
 	case "POST /helix/chat/messages":
 		switch {

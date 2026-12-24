@@ -3,7 +3,9 @@
 package server
 
 import (
+	"context"
 	"errors"
+	"github.com/castwright/chatwright/internal/emotes"
 	"github.com/castwright/chatwright/internal/info"
 	"github.com/castwright/chatwright/internal/targets"
 	"io/fs"
@@ -60,10 +62,13 @@ func contentType(name string) string {
 
 // Options are what the server serves from.
 type Options struct {
-	Pages    fs.FS        // public/, usually embedded
-	Events   http.Handler // GET /events (the SSE hub); nil → 404
-	State    func() State // GET /api/state; nil → 404
-	FontsDir string       // the user's fonts/ folder; "" → no fonts
+	Pages  fs.FS        // public/, usually embedded
+	Events http.Handler // GET /events (the SSE hub); nil → 404
+	State  func() State // GET /api/state; nil → 404
+	// Emotes is GET /api/emotes: the Twitch channels in the sources and their
+	// own emotes; nil → 404. Anyone who can read the feed can read it.
+	Emotes   func(context.Context) []emotes.Channel
+	FontsDir string // the user's fonts/ folder; "" → no fonts
 	// OverlayCSS is the user's own overlay.css in the app folder. When the
 	// file is there, GET /overlay.css serves it instead of the built-in copy
 	// (#173: in multichat the file sat on disk and was meant to be edited).
@@ -184,6 +189,9 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request) bool {
 		s.opts.Events.ServeHTTP(w, r)
 	case p == "/api/state" && s.opts.State != nil:
 		writeJSON(w, http.StatusOK, s.opts.State())
+	case p == "/api/emotes" && s.opts.Emotes != nil:
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, http.StatusOK, map[string][]emotes.Channel{"channels": s.opts.Emotes(r.Context())})
 	case p == "/api/fonts":
 		writeJSON(w, http.StatusOK, s.fontList())
 	case strings.HasPrefix(p, "/fonts/"):

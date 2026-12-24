@@ -84,3 +84,29 @@ right after its line.
 
 Follows, redemptions and hype trains need [Twitch events](TWITCH-EVENTS.md) turned on. Subs,
 gifts, cheers and raids don't.
+
+## A channel's emotes
+
+`GET /api/emotes` lists the Twitch channels in your sources, with the emotes each one has made:
+sub, follower and Bits. It's for programs that want them before chat has used any.
+
+```json
+{
+  "channels": [
+    {
+      "login": "examplechannel",
+      "id": "1234",
+      "emotes": [
+        { "name": "exampleHype", "url": "https://static-cdn.jtvnw.net/emoticons/v2/…/default/dark/3.0" }
+      ]
+    }
+  ]
+}
+```
+
+- **A channel shows up** once Chatwright has joined its chat, a second or so after starting.
+- **`emotes` needs a Twitch sign-in** on `/setup`, the one sending uses. It asks for no extra
+  permission, and that account doesn't need to be subscribed to anything. Signed out, `emotes` is
+  empty and `login` and `id` are still there.
+- **BTTV, FFZ and 7TV aren't in it.** They answer to `id`, so ask them yourself.
+- **New emotes take up to ten minutes** to appear, because Chatwright remembers Twitch's answer.
