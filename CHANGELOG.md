@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.2](https://github.com/castwright/chatwright/compare/v2.1.1...v2.1.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **youtube:** an unban right after a ban waits until it will lift it (refs [#234](https://github.com/castwright/chatwright/issues/234)) ([ffca3f7](https://github.com/castwright/chatwright/commit/ffca3f7b1a98c4e6ce0a9cb603808c7591aa1642))
+
 ## [2.1.1](https://github.com/castwright/chatwright/compare/v2.1.0...v2.1.1) (2026-12-23)
 
 
