@@ -2,7 +2,7 @@
 # Signs a macOS binary with the Developer ID in MACOS_CERT_P12 (a base64
 # .p12) and MACOS_CERT_PASSWORD, with the hardened runtime and a secure
 # timestamp, then checks the result. release.yml runs it on every macOS
-# build; ci.yml runs it against a throwaway identity, so a change here is
+# build; ci-macos.yml runs it against a throwaway identity, so a change here is
 # tried before a release depends on it. The keychain it makes lives in
 # RUNNER_TEMP; release.yml's clean-up step deletes it.
 set -euo pipefail
