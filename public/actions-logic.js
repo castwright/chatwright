@@ -112,6 +112,13 @@
     return { path: `/api/act/${platform}/${item.name}`, body };
   }
 
+  // busyText is the state line while an action is on its way. YouTube ignores
+  // an unban too soon after the ban, so the server may hold one (#234).
+  function busyText(platform, item, who) {
+    if (platform === 'youtube' && item.name === 'unban') return `${LABEL.youtube}: unbanning ${who} — can take 15 s…`;
+    return `${LABEL[platform]}: …`;
+  }
+
   // done is what a successful action says.
   function done(item, who) {
     switch (item.name) {
@@ -265,7 +272,7 @@
   }
 
   return {
-    LABEL, TIMEOUTS, ON_MESSAGE, confirms, isMine, menuFor, costText, confirmText, request, done, resultLine, holdUntil,
+    LABEL, TIMEOUTS, ON_MESSAGE, confirms, isMine, menuFor, costText, confirmText, request, busyText, done, resultLine, holdUntil,
     SLOW, FOLLOWERS, COLORS, RAID_SECONDS, choices, panelFor, channelRequest, modesChange, raidLeft, raidBanner, clock,
   };
 });

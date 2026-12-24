@@ -4,6 +4,7 @@ package youtubesend
 // sender is mounted in. No real Google involved.
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -245,6 +246,9 @@ type clock struct{ ms atomic.Int64 }
 func (c *clock) now() time.Time      { return time.UnixMilli(c.ms.Load()) }
 func (c *clock) add(d time.Duration) { c.ms.Add(d.Milliseconds()) }
 
+// sleep passes the time at once.
+func (c *clock) sleep(_ context.Context, d time.Duration) error { c.add(d); return nil }
+
 // app is the send API on a real port, the way the server mounts it.
 type app struct {
 	port   int
@@ -349,7 +353,7 @@ func setup(t *testing.T, signIn bool) *rig {
 	r := &rig{g: newGoogle(t), file: filepath.Join(t.TempDir(), "secrets.json"), clock: &clock{}}
 	r.clock.ms.Store(time.Now().UnixMilli())
 	r.sender = New(Options{
-		Store: secrets.New(r.file, secrets.Options{}), Endpoints: r.g.endpoints(), Now: r.clock.now,
+		Store: secrets.New(r.file, secrets.Options{}), Endpoints: r.g.endpoints(), Now: r.clock.now, Sleep: r.clock.sleep,
 		OnAuthChange: func() {
 			r.hookMu.Lock()
 			h := r.hook

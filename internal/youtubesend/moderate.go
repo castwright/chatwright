@@ -14,6 +14,9 @@ package youtubesend
 // restart). One made anywhere else can only be lifted in YouTube Studio.
 // Google won't lift a timeout early at all, so those aren't remembered.
 //
+// An unban too soon after its ban answers 204 and lifts nothing (#234), so
+// it's held until the ban is unbanHold old.
+//
 // A deleted message isn't taken off the overlay here: YouTube's own notice
 // does that, as for any other moderator's action. A ban or a timeout through
 // the API removes nothing: YouTube leaves what they already said up for
@@ -28,6 +31,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/castwright/chatwright/internal/jsjson"
 	"github.com/castwright/chatwright/internal/oauth"
@@ -48,6 +52,12 @@ const (
 	bansSection = "youtubeBans"
 	// maxBans is how many bans are remembered; the oldest go first.
 	maxBans = 500
+	// unbanHold is how old a ban has to be before it can be lifted for sure.
+	// Measured on 2026-12-23, by banning again afterwards (YouTube refuses
+	// that while the first ban stands): after 3 s neither unban took, after
+	// 5 s one of two did, and from 7 s on they all did. This is about twice
+	// that.
+	unbanHold = 15 * time.Second
 )
 
 // actionList is every YouTube action, in the order the dock lists them.
@@ -150,6 +160,7 @@ func (s *Sender) ban(ctx context.Context, a server.Action) (server.SendResult, e
 		return s.modRefusal(r, a)
 	}
 	if id := str(r.JSON, "id", ""); a.Name == "ban" && id != "" {
+		s.noteBan(banKey(sub))
 		if err := s.rememberBan(banKey(sub), id); err != nil {
 			// the ban itself worked: say so, and what can't be done later
 			return server.SendResult{OK: true, Reason: "Couldn't save the ban's ID — unban them in YouTube Studio."}, nil
@@ -163,6 +174,14 @@ func (s *Sender) unban(ctx context.Context, a server.Action) (server.SendResult,
 	id := str(s.o.Store.Get(bansSection), key, "")
 	if id == "" {
 		return failure("not_found", "That ban wasn't made here — unban them in YouTube Studio. A timeout ends by itself."), nil
+	}
+	for wait := s.unbanWait(key); wait > 0; wait = s.unbanWait(key) {
+		if err := s.o.Sleep(ctx, wait); err != nil {
+			return server.SendResult{}, err // the ID is still there to try again with
+		}
+	}
+	if id = str(s.o.Store.Get(bansSection), key, ""); id == "" {
+		return failure("already", "Not banned."), nil // lifted from another page, or signed out, meanwhile
 	}
 	r, err := s.api(ctx, http.MethodDelete, "/liveChat/bans?id="+oauth.EncodeURIComponent(id), nil, CostUnban)
 	if err != nil {
@@ -181,6 +200,33 @@ func (s *Sender) unban(ctx context.Context, a server.Action) (server.SendResult,
 		return s.modRefusal(r, a)
 	}
 	return server.SendResult{OK: true}, nil
+}
+
+// noteBan is when a ban was made, for unbanWait. Ones past the hold are
+// dropped, so a raid's worth doesn't pile up.
+func (s *Sender) noteBan(key string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.o.Now()
+	for k, at := range s.bannedAt {
+		if now.Sub(at) >= unbanHold {
+			delete(s.bannedAt, k)
+		}
+	}
+	s.bannedAt[key] = now
+}
+
+// unbanWait is how long until a ban can be lifted. One from before a restart
+// is at least as old as this run, so it counts from the start.
+func (s *Sender) unbanWait(key string) time.Duration {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	at, known := s.bannedAt[key]
+	if !known {
+		at = s.started
+	}
+	// a clock set back mustn't hold it for longer than the hold
+	return min(unbanHold-s.o.Now().Sub(at), unbanHold)
 }
 
 func (s *Sender) deleteMessage(ctx context.Context, a server.Action) (server.SendResult, error) {
@@ -211,6 +257,10 @@ func (s *Sender) modRefusal(r oauth.Response, a server.Action) (server.SendResul
 	switch {
 	case r.Status == http.StatusForbidden:
 		if res.Code == "insufficientPermissions" || res.Code == "forbidden" {
+			if a.Name == "ban" || a.Name == "timeout" {
+				// YouTube gives the same answer for someone banned already
+				return failure("not_moderator", "YouTube refused: they're banned already, they outrank you, or you're not the owner or a moderator there."), nil
+			}
 			return failure("not_moderator", "YouTube refused: you're not the owner or a moderator there, or they outrank you."), nil
 		}
 	case r.Status == http.StatusNotFound && a.Name == "delete":

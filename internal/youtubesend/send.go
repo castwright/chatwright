@@ -118,8 +118,10 @@ type Options struct {
 
 	Endpoints Endpoints // zero → DefaultEndpoints
 	Now       func() time.Time
-	Timeout   time.Duration // one call; 0 → oauth.DefaultTimeout
-	Client    *http.Client
+	// Sleep waits, or gives up with the context's error. Nil is a real wait.
+	Sleep   func(ctx context.Context, d time.Duration) error
+	Timeout time.Duration // one call; 0 → oauth.DefaultTimeout
+	Client  *http.Client
 }
 
 // Sender sends to YouTube live chat.
@@ -135,7 +137,9 @@ type Sender struct {
 	quotaBlockedUntil float64
 	usedDay           string
 	usedUnits         int
-	categoryList      []any // videoCategories.list, asked once per run; nil until then
+	started           time.Time            // of this run
+	bannedAt          map[string]time.Time // banKey → when, for bans made this run
+	categoryList      []any                // videoCategories.list, asked once per run; nil until then
 }
 
 type pending struct {
@@ -152,13 +156,16 @@ func New(o Options) *Sender {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
+	if o.Sleep == nil {
+		o.Sleep = sleep
+	}
 	if o.GetViewerSource == nil {
 		o.GetViewerSource = func() string { return "free" }
 	}
 	if o.SetViewerSource == nil {
 		o.SetViewerSource = func(string) {}
 	}
-	s := &Sender{o: o, ep: ep, chatIDs: map[string]any{}}
+	s := &Sender{o: o, ep: ep, chatIDs: map[string]any{}, started: o.Now(), bannedAt: map[string]time.Time{}}
 	s.session = &oauth.Session{
 		Store: o.Store, Section: section, Now: o.Now, Client: o.Client, Timeout: o.Timeout,
 		ExpiredMessage: Expired,
@@ -172,6 +179,17 @@ func New(o Options) *Sender {
 		},
 	}
 	return s
+}
+
+func sleep(ctx context.Context, d time.Duration) error {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-t.C:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 func (s *Sender) now() float64 { return float64(s.o.Now().UnixMilli()) }
