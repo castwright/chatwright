@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/castwright/chatwright/internal/app"
 )
@@ -217,6 +218,7 @@ func (c *Client) redemption(w want, id string, raw json.RawMessage) {
 		eventUser
 		RedeemedAt string `json:"redeemed_at"`
 		Reward     struct {
+			ID    string `json:"id"`
 			Title string `json:"title"`
 			Cost  int64  `json:"cost"`
 		} `json:"reward"`
@@ -228,7 +230,26 @@ func (c *Client) redemption(w want, id string, raw json.RawMessage) {
 	a := e.author()
 	c.publish(w, "tw:es:"+id, a, fmt.Sprintf("%s redeemed %s (%d)", a.Name, e.Reward.Title, e.Reward.Cost), app.Event{
 		PlatformID: id, At: c.at(e.RedeemedAt), Platform: "twitch", Kind: app.KindRedemption, User: e.user(),
+		Reward: reward(e.Reward.ID, e.Reward.Title),
 	})
+}
+
+// reward is the typed event's reward, cut to Castwright's limits so the
+// engine never refuses the event over it. Nil when Twitch named nothing.
+func reward(id, title string) *app.Reward {
+	r := app.Reward{ID: cut(id, app.MaxEventPlatformID), Title: cut(title, app.MaxEventName)}
+	if r == (app.Reward{}) {
+		return nil
+	}
+	return &r
+}
+
+// cut is s to at most n characters.
+func cut(s string, n int) string {
+	if utf8.RuneCountInString(s) <= n {
+		return s
+	}
+	return string([]rune(s)[:n])
 }
 
 // builtinRewards are Twitch's names for its built-in rewards, as the
@@ -259,7 +280,8 @@ func builtinName(typ string) string {
 
 // builtinRedemption is channel.channel_points_automatic_reward_redemption.add
 // v2: Twitch's built-in rewards. Like a custom reward's line, it names the
-// reward only. On the two kinds that carry a message, IRC already shows
+// reward only. Twitch gives a built-in reward no id, so the typed event's
+// reward has the title alone. On the two kinds that carry a message, IRC already shows
 // that message as a chat line.
 func (c *Client) builtinRedemption(w want, id string, raw json.RawMessage) {
 	var e struct {
@@ -275,8 +297,10 @@ func (c *Client) builtinRedemption(w want, id string, raw json.RawMessage) {
 		return
 	}
 	a := e.author()
-	c.publish(w, "tw:es:"+id, a, fmt.Sprintf("%s redeemed %s (%d)", a.Name, builtinName(e.Reward.Type), e.Reward.ChannelPoints), app.Event{
+	name := builtinName(e.Reward.Type)
+	c.publish(w, "tw:es:"+id, a, fmt.Sprintf("%s redeemed %s (%d)", a.Name, name, e.Reward.ChannelPoints), app.Event{
 		PlatformID: id, At: c.at(e.RedeemedAt), Platform: "twitch", Kind: app.KindRedemption, User: e.user(),
+		Reward: reward("", name),
 	})
 }
 
