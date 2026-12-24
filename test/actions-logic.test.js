@@ -87,6 +87,10 @@ test('a YouTube ban can be undone, a YouTube timeout can\'t', () => {
   assert.equal(A.resultLine('youtube', { name: 'ban' }, 'SomeViewer', 200, ok).undo, 'unban');
   assert.equal(A.resultLine('youtube', { name: 'timeout', span: '5 min' }, 'SomeViewer', 200, ok).undo, '');
   assert.ok(A.confirms('youtube', 'unban') && !A.confirms('twitch', 'unban'));
+  // the server holds an unban that comes right after its ban (#234)
+  assert.equal(A.busyText('youtube', { name: 'unban' }, 'SomeViewer'), 'YouTube: unbanning SomeViewer — can take 15 s…');
+  assert.equal(A.busyText('youtube', { name: 'ban' }, 'SomeViewer'), 'YouTube: …');
+  assert.equal(A.busyText('twitch', { name: 'unban' }, 'SomeViewer'), 'Twitch: …');
   assert.deepEqual(A.resultLine('youtube', { name: 'ban' }, 'SomeViewer', 200, { result: { ok: true, reason: 'Couldn\'t save it.' } }),
     { cls: 'ok', text: 'YouTube: SomeViewer banned — Couldn\'t save it.', undo: '' });
 });

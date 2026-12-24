@@ -286,6 +286,8 @@ On YouTube the menu is shorter — **Delete message**, **Timeout 10 s / 5 min / 
   nobody else.
 - **Undo** is there after a ban, not after a timeout: YouTube won't lift a timeout early, so
   it runs out by itself.
+- **Undo** straight after a ban can take 15 seconds. YouTube ignores an unban that comes too
+  soon — it says yes and leaves them banned — so Chatwright waits until the ban has settled.
 - Unbanning needs the ban's own ID, which only Chatwright's own bans have. Someone banned in
   YouTube Studio or by another mod gets unbanned in Studio.
 

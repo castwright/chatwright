@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/castwright/chatwright/internal/jsjson"
 	"github.com/castwright/chatwright/internal/secrets"
@@ -132,7 +133,7 @@ func TestUnbanUsesTheBansOwnID(t *testing.T) {
 	if _, err := r.sender.session.Refresh(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	r.sender = New(Options{Store: secrets.New(r.file, secrets.Options{}), Endpoints: r.g.endpoints(), Now: r.clock.now})
+	r.sender = New(Options{Store: secrets.New(r.file, secrets.Options{}), Endpoints: r.g.endpoints(), Now: r.clock.now, Sleep: r.clock.sleep})
 	// a source gets a new ID on every start
 	unban.Subject.Source = "dddd4444"
 	elsewhere := unban
@@ -147,6 +148,70 @@ func TestUnbanUsesTheBansOwnID(t *testing.T) {
 		t.Errorf("unban sent %v", c.query)
 	}
 	none("already unbanned")
+}
+
+// YouTube takes an unban a few seconds after its ban and does nothing (#234).
+func TestUnbanWaitsUntilTheBanHasTaken(t *testing.T) {
+	r := setup(t, true)
+	var slept time.Duration
+	r.sender.o.Sleep = func(_ context.Context, d time.Duration) error {
+		if r.g.count(deleteBan) != 0 {
+			t.Error("asked YouTube before the wait")
+		}
+		slept += d
+		r.clock.add(d)
+		return nil
+	}
+	ban, unban := server.Action{Name: "ban", Subject: subject()}, server.Action{Name: "unban", Subject: subject()}
+	try := func(when string, want time.Duration) {
+		t.Helper()
+		slept = 0
+		if res := r.act(t, unban); !res.OK {
+			t.Errorf("%s: %+v", when, res)
+		}
+		if slept != want {
+			t.Errorf("%s: waited %v, want %v", when, slept, want)
+		}
+		r.edit(func() { r.g.calls = nil })
+	}
+	r.act(t, ban)
+	r.clock.add(3 * time.Second)
+	try("3 s after", unbanHold-3*time.Second)
+	r.act(t, ban)
+	r.clock.add(unbanHold)
+	try("late enough", 0)
+
+	// a quick restart: how old the ban is isn't known, so it's held from the start
+	r.act(t, ban)
+	opts := r.sender.o
+	opts.Store = secrets.New(r.file, secrets.Options{})
+	r.sender = New(opts)
+	r.clock.add(2 * time.Second)
+	try("after a restart", unbanHold-2*time.Second)
+
+	// given up on, it can still be lifted later
+	r.act(t, ban)
+	r.sender.o.Sleep = sleep
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := r.sender.Act(ctx, unban); err == nil || r.g.count(deleteBan) != 0 {
+		t.Errorf("cancelled: %v, %d sent", err, r.g.count(deleteBan))
+	}
+	r.clock.add(unbanHold)
+	if res := r.act(t, unban); !res.OK {
+		t.Errorf("tried again: %+v", res)
+	}
+
+	// signed out, or lifted from another page, during the wait
+	r.act(t, ban)
+	n := r.g.count(deleteBan)
+	r.sender.o.Sleep = func(ctx context.Context, d time.Duration) error {
+		r.clock.add(d)
+		return r.sender.rememberBan(banKey(subject()), "")
+	}
+	if res := r.act(t, unban); res.Code != "already" || r.g.count(deleteBan) != n {
+		t.Errorf("gone meanwhile: %+v", res)
+	}
 }
 
 func TestBansAreForgottenOnSignOutAndCapped(t *testing.T) {

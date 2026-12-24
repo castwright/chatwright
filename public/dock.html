@@ -732,7 +732,7 @@ async function run(info, item, reason) {
   const req = A.request(info.platform, item, info.id, reason);
   if (req.error) { say([{ cls: 'bad', text: req.error }]); return; }
   closeMenu();
-  say([{ text: `${A.LABEL[info.platform]}: …` }]);
+  say([{ text: A.busyText(info.platform, item, info.name) }]);
   const out = await actPost(req);
   const line = A.resultLine(info.platform, item, info.name, out.status, out.j);
   const until = A.holdUntil(out.j, Date.now());
