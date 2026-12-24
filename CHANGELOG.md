@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0](https://github.com/castwright/chatwright/compare/v2.1.2...v2.2.0) (2026-12-24)
+
+
+### Features
+
+* **server:** send typed stream events on /events?events=1 ([#237](https://github.com/castwright/chatwright/issues/237)) ([6792c94](https://github.com/castwright/chatwright/commit/6792c94917d37d2273d6dfc746ac8f35b4c15d52))
+
 ## [2.1.2](https://github.com/castwright/chatwright/compare/v2.1.1...v2.1.2) (2026-12-24)
 
 
