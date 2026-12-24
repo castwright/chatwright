@@ -56,6 +56,8 @@ func TestEventMapper(t *testing.T) {
 	check("a kind only Chatwright knows", note("tw:p1", poll), "")
 	check("an EventSub line", []byte(`{"type":"msg","id":"tw:es:f1","kind":"system","source":"tw2","platform":"twitch","event":{"platform_id":"f1","at":"2026-12-08T20:00:00Z","platform":"twitch","kind":"follow","user":{"id":"9","login":"newfan","display":"NewFan"}}}`),
 		`stream-events.publish events:publish:twitch events.twitch {"platform_id":"f1","at":"2026-12-08T20:00:00Z","platform":"twitch","kind":"follow","user":{"id":"9","login":"newfan","display":"NewFan"}}`)
+	check("a redemption, with its reward", []byte(`{"type":"msg","id":"tw:es:r1","kind":"system","source":"tw2","platform":"twitch","event":{"platform_id":"r1","at":"2026-12-08T20:00:00Z","platform":"twitch","kind":"redemption","user":{"id":"9","login":"newfan","display":"NewFan"},"reward":{"id":"92af127c","title":"Hydrate"}}}`),
+		`stream-events.publish events:publish:twitch events.twitch {"platform_id":"r1","at":"2026-12-08T20:00:00Z","platform":"twitch","kind":"redemption","user":{"id":"9","login":"newfan","display":"NewFan"},"reward":{"id":"92af127c","title":"Hydrate"}}`)
 	check("a chat line without an event", []byte(`{"type":"msg","id":"tw:x","kind":"chat","source":"tw1","platform":"twitch"}`), "")
 
 	check("the cheer's message deleted", []byte(`{"type":"remove","id":"tw:c1"}`),

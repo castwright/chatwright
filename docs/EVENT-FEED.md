@@ -61,6 +61,17 @@ right after its line.
   ad breaks) aren't sent.
 - **`amount`** depends on the kind: `viewers` for a raid, `bits` for a cheer, `count` and
   maybe `tier` for subs and memberships, `micros` and `currency` for money.
+- **`reward`** is on a `redemption`: which channel-points reward it was, so you can act on one
+  and ignore another. `title` is the reward's name; `id` is Twitch's id for it, on custom rewards
+  only. Twitch's built-in rewards (Highlight My Message and the like) have no id, so theirs is
+  the title alone:
+
+  ```json
+  "reward": { "id": "92af127c-7326-4483-a52b-b0da0be61c01", "title": "Hydrate" }
+  "reward": { "title": "Highlight My Message" }
+  ```
+
+  Match on `id` when you can — a streamer can rename a reward, and the id stays put.
 - **Gift subs come as a set:** one `gift` with the total, then a `sub` for each person who got
   one, marked `gifted: true`. Count one or the other, not both.
 - **`test: true`** means it isn't real. Show it if you like, but don't count it.

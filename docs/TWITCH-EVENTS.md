@@ -17,6 +17,9 @@ This isn't in multichat. It's off until you turn it on, and chat works the same 
   and the same for Send a Message in Sub-Only Mode, Unlock a Random Sub Emote, Choose an
   Emote to Unlock and Modify a Single Emote. A built-in reward Twitch adds later shows under
   its type's words. The viewer's message, on the two that carry one, already shows as chat.
+
+  Both kinds of reward also name the reward in the typed event, for programs reading the
+  [event feed](EVENT-FEED.md#stream-events).
 - **Hype trains.** One line when a train starts, `Hype Train level 1!`, and one when it ends,
   `Hype Train ended at level 3!`. Golden Kappa and Treasure trains, and trains shared with
   other channels, say so: `Shared Golden Kappa Train level 1!`. Progress in between isn't
@@ -177,7 +180,7 @@ All of it runs against local fakes on `127.0.0.1`; nothing talks to real Twitch.
 |---|---|
 | The WebSocket client: handshake, frame lengths, fragments, ping/pong, close, oversized and bad frames, stalls | `internal/ws/ws_test.go`, plus `FuzzReadFrame` |
 | Subscribing on welcome, and the follow and redemption lines byte for byte | `internal/twitchevents/client_test.go`: `TestSubscribesAndShows` |
-| Built-in channel-point rewards | `TestBuiltinRewards`, `TestBuiltinName` |
+| Built-in channel-point rewards, and the reward in the typed event | `TestBuiltinRewards`, `TestBuiltinName`, `TestRewardLimits` |
 | Hype trains: lines, train names, odd payloads, when they're subscribed, one of the pair refused or revoked | `internal/twitchevents/hype_test.go`: `TestHypeTrainSubscribesAndShows`, `TestHypeTrainNames`, `TestHypeTrainOddPayload`, `TestHypeTrainGating`, `TestHypeTrainHalfRefused`, `TestHypeTrainRevocation`, `TestHypeTrainOffDetail` |
 | Polls and predictions: lines byte for byte, endings (winner, tie, no votes, stopped early, canceled), archived ends skipped, off unless ticked, one kind's permission missing | `internal/twitchevents/polls_test.go`: `TestPollsAndPredictionsSubscribeAndShow`, `TestPollAndPredictionEndings`, `TestPollsAndPredictionsGating` |
 | Shoutouts and charity: lines byte for byte, viewer counts, currencies and decimal places, amounts it can't hold, off unless ticked, one permission missing | `internal/twitchevents/shoutout_test.go`: `TestShoutoutsAndCharitySubscribeAndShow`, `TestShoutoutAndCharityLines`, `TestShoutoutsAndCharityGating` |
