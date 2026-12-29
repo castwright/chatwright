@@ -84,6 +84,9 @@ type App struct {
 	// (castwright/castwright#555). Replies follow it, whether or not the
 	// engine's chat feed is reading (#205). May be nil.
 	EngineLive func() (video, channelID, channelTitle string, ok bool)
+	// EngineUncovered is the broadcast the engine is live on while its chat
+	// feed isn't reading it, for the stand-in reader (#249). May be nil.
+	EngineUncovered func() (video, channelTitle string, ok bool)
 	// Refs hears every message published from a source, with its platform,
 	// so channel actions can find a message's platform IDs later (#109). It
 	// must not block. May be nil.
@@ -91,6 +94,7 @@ type App struct {
 
 	mu                sync.Mutex
 	adapters          map[string]Adapter
+	standIn           standIn
 	testN             int
 	evState, evDetail string
 }
@@ -399,6 +403,9 @@ func (a *App) handlers(id, platform string) Handlers {
 			}
 			if ignored(fields, e.Platform, a.Store) {
 				return
+			}
+			if platform == "youtube" && !a.standIn.first(fields, false) {
+				return // the stand-in showed it (#249)
 			}
 			a.publish(e.Platform, BuildMsg(fields, e, a.now()))
 			// An EventSub line carries its event itself (EventLine), which is

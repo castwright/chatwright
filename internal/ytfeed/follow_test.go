@@ -33,8 +33,13 @@ func TestRepliesFollowTheEngineWhateverTheFeedsHealth(t *testing.T) {
 				if _, ok := r.feed.Live(); ok {
 					t.Error("the feed is still in charge")
 				}
-				if r.feed.Paused("V") {
-					t.Error("the scraper still waits")
+				// Only the engine's broadcast is read, unless its chat is
+				// over (#249).
+				if r.feed.Paused("U") || r.feed.Paused("V") != (drop != "ended") {
+					t.Errorf("waiting: U %v, V %v", r.feed.Paused("U"), r.feed.Paused("V"))
+				}
+				if l, ok := r.feed.Uncovered(); !ok || l.Video != "U" {
+					t.Errorf("uncovered %+v %v", l, ok)
 				}
 				l, ok := r.feed.Following()
 				if !ok || l.Video != "U" || l.Channel != (Channel{ID: "UC-cupp", Title: "IamMrCupp"}) {
@@ -48,6 +53,9 @@ func TestRepliesFollowTheEngineWhateverTheFeedsHealth(t *testing.T) {
 				}
 				if l, ok := r.feed.Following(); ok {
 					t.Errorf("still following %+v off air", l)
+				}
+				if _, ok := r.feed.Uncovered(); ok || r.feed.Paused("V") {
+					t.Error("off air the scrapers are on their own again")
 				}
 			})
 		}

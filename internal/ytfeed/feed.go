@@ -12,7 +12,10 @@
 // says which video and channel that is. While it's reading, every configured
 // YouTube scraper waits, so chat from another channel never shows, and a
 // broadcast no source reads (an Unlisted one, or a channel that isn't in the
-// list) still gets its chat through a source of the feed's own.
+// list) still gets its chat through a source of the feed's own. That holds
+// when the feed stops short of the stream, at the day's quota say: the
+// engine's broadcast is still the one to show, off its chat page, by a
+// stand-in reader if no source has it (Uncovered, castwright/chatwright#249).
 //
 // The two don't share message ids (the feed has the Data API's, the scraper
 // InnerTube's), so the hand-over in each direction goes by time: whatever
@@ -61,6 +64,7 @@ type Feed struct {
 	videos map[string]*video
 	last   string            // the newest video heard of, for removals
 	follow string            // the engine's broadcast, for replies (Following)
+	ended  bool              // the engine says follow's chat is over
 	emoji  map[string]string // ":_name:" → image, learned from the scraper
 	badges map[string]string // author key → member badge, learned from the scraper
 }
@@ -147,6 +151,19 @@ func (f *Feed) Following() (Live, bool) {
 	return Live{Video: f.follow, Channel: f.videos[f.follow].channel}, true
 }
 
+// Uncovered is the broadcast the engine is live on while its feed isn't
+// reading it: out of quota, failing or quiet. Its chat has to come off the
+// chat page (castwright/chatwright#249).
+func (f *Feed) Uncovered() (Live, bool) {
+	l, ok := f.Following()
+	if !ok {
+		return Live{}, false
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return l, f.follow == l.Video && !f.inCharge(f.videos[l.Video])
+}
+
 func (f *Feed) video(id string) *video {
 	v := f.videos[id]
 	if v == nil {
@@ -162,7 +179,10 @@ func (f *Feed) inCharge(v *video) bool { return f.now().Before(v.until) }
 // Paused says whether the scraper reading videoID should leave it to the
 // feed right now: while the engine is live on YouTube, every scraper does.
 // The engine's broadcast is the stream; another video's chat is another
-// stream's (castwright/castwright#555).
+// stream's (castwright/castwright#555). When the feed stops short of the
+// stream, only the engine's broadcast is read again (#249). A chat the engine
+// calls over holds nobody back: an engine that never says stopped after it
+// would keep them waiting for good.
 func (f *Feed) Paused(videoID string) bool {
 	if f == nil || videoID == "" {
 		return false
@@ -174,7 +194,7 @@ func (f *Feed) Paused(videoID string) bool {
 			return true
 		}
 	}
-	return false
+	return f.follow != "" && !f.ended && videoID != f.follow
 }
 
 // Scraped is the scraper's word on a message it's about to show, sent at
@@ -261,6 +281,9 @@ func (f *Feed) State(videoID, channelID, channelTitle, state string, expect time
 		}
 	case state == "reading" || f.follow == "" || f.follow == videoID:
 		f.follow = videoID
+	}
+	if videoID == f.follow {
+		f.ended = state == "ended"
 	}
 	var show []Message
 	if state == "reading" && expect > 0 {

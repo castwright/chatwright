@@ -51,6 +51,10 @@ broadcast. It's the same overlay and dock either way.
   YouTube sources pause until the engine goes off air.
 - **Hands back** when the feed stops (off air), pauses (YouTube quota),
   fails, goes quiet past the time the engine said, or the engine goes away.
+  While the engine is still live, that means the engine's broadcast only —
+  Unlisted included, with a reader of Chatwright's own if no source has it —
+  and your other YouTube sources keep waiting. So past the quota cut, chat
+  carries on without the API.
   The chat page picks up where it was, and drops what the feed already
   showed. The two don't share message ids, so both hand-overs go by when
   each line was sent.
