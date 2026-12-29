@@ -17,6 +17,11 @@ name: release
 # (`base64 -i file | gh secret set NAME` sets the encoded ones.) With none of
 # them a 0.x tag ships unsigned and says so, and v1.0.0 and later refuse to.
 # Some but not all of them is a mistake, and fails either way.
+#
+# DISCORD_RELEASES_WEBHOOK is the Discord webhook the release is announced
+# through. Anyone who has it can post, so treat it like a password. Without it
+# nothing is announced, and that's fine. discord-check.yml tests it without
+# posting.
 on:
   release:
     types: [published]
@@ -259,3 +264,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash -c "$ATTACH"
+
+  # Its own job, so a problem at Discord can't touch the release. It waits for
+  # the Linux and Windows archives and not the macOS ones, which can take
+  # hours; the post says so when they're missing. If this fails, look in the
+  # channel first (a timeout can hide a post that worked), then re-run it.
+  announce:
+    needs: publish
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Announce on Discord
+        env:
+          DISCORD_RELEASES_WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: .github/scripts/announce-discord.sh post "$TAG"

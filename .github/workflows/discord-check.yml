@@ -1,0 +1,19 @@
+name: discord-check
+
+# Run by hand to ask Discord whether the release webhook works. Posts nothing.
+# On its own, because a manual run of release.yml builds everything.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the webhook without posting
+        env:
+          DISCORD_RELEASES_WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+        run: .github/scripts/announce-discord.sh check
