@@ -291,8 +291,8 @@ func TestEveryScraperWaitsWhileTheEngineIsLiveOnYouTube(t *testing.T) {
 		}
 	}
 	r.now = r.now.Add(81 * time.Second) // the feed went quiet
-	if r.feed.Paused("OTHER") {
-		t.Error("still paused after the feed went quiet")
+	if !r.feed.Paused("OTHER") || r.feed.Paused("U") {
+		t.Error("the feed went quiet: only the engine's broadcast is read (#249)")
 	}
 	r.feed.State("U", "UC-cupp", "IamMrCupp", "reading", 80*time.Second)
 	r.feed.Lost()

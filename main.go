@@ -282,7 +282,12 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		notes = append(notes, sendLock.Reason)
 	}
 	fmt.Fprint(stdout, server.Banner(actual, server.LANOrigins(cfg.Host, actual), notes))
+	chats.EngineUncovered = func() (string, string, bool) {
+		l, ok := ytFeed.Uncovered()
+		return l.Video, l.Channel.Title, ok
+	}
 	chats.Start()
+	go chats.StandIn(ctx)
 	// Castwright plugin mode (#111): off unless the engine started this copy
 	// or --castwright asks. It only reads the feed; nothing above knows it.
 	managed, counting := startCastwright(ctx, castwrightRun{
