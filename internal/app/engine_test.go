@@ -49,3 +49,30 @@ func TestTheEnginesBroadcastHasASourceAndTheReplies(t *testing.T) {
 		t.Error("Twitch followed the YouTube broadcast")
 	}
 }
+
+// #250: clearing one platform takes the engine's broadcast's lines too, and
+// leaves the other platform's alone.
+func TestClearingYouTubeClearsTheEnginesBroadcast(t *testing.T) {
+	a := newApp(t, map[string]Factory{"twitch": func(e sources.Entry, h Handlers) (Adapter, string, error) {
+		return &fakeAdapter{h: h}, "", nil
+	}})
+	tw, err := a.AddSource("https://www.twitch.tv/example")
+	if err != nil {
+		t.Fatal(err)
+	}
+	say := func(h Handlers, id string) {
+		h.Message([]Field{{"id", id}, {"kind", "chat"}, {"author", []Field{{"name", "Viewer"}, {"key", "UCv"}}},
+			{"parts", []Part{{T: "text", V: "hi"}}}})
+	}
+	say(a.EngineYouTube("U", "IamMrCupp"), "yt:L1")
+	say(a.handlers(tw.ID, "twitch"), "tw:L1")
+
+	a.ClearPlatform("twitch")
+	if h := histJSON(a); len(h) != 1 || h[0]["id"] != "yt:L1" {
+		t.Fatalf("after clearing Twitch: %v", h)
+	}
+	a.ClearPlatform("youtube")
+	if h := histJSON(a); len(h) != 0 {
+		t.Errorf("after clearing YouTube: %v", h)
+	}
+}
