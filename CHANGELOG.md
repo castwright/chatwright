@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.3.1](https://github.com/castwright/chatwright/compare/v2.3.0...v2.3.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **youtube:** chat carries on past the engine's quota cut on any broadcast (refs [#249](https://github.com/castwright/chatwright/issues/249)) ([efd5e1e](https://github.com/castwright/chatwright/commit/efd5e1edc0aa925e6f5c6f275a286c937daeb61a))
+* **youtube:** clearing YouTube takes the engine broadcast's chat too (refs [#250](https://github.com/castwright/chatwright/issues/250)) ([2342b42](https://github.com/castwright/chatwright/commit/2342b42e002292cdd48ca36e275ae8d6fbbde593))
+
 ## [2.3.0](https://github.com/castwright/chatwright/compare/v2.2.0...v2.3.0) (2026-12-24)
 
 
