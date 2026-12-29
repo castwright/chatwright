@@ -384,12 +384,16 @@ func (a *App) publish(platform string, m hub.Msg) {
 func (a *App) ClearAll() { a.Hub.ClearAll() }
 
 // ClearPlatform clears every source of one platform from the pages, as
-// ClearAll does for all of them.
+// ClearAll does for all of them. YouTube's include the engine's broadcast,
+// which isn't in the list (#250).
 func (a *App) ClearPlatform(platform string) {
 	for _, e := range a.Store.List() {
 		if e.Platform == platform {
 			a.Hub.ClearSource(e.ID)
 		}
+	}
+	if platform == "youtube" {
+		a.Hub.ClearSource(EngineSourceID)
 	}
 }
 
