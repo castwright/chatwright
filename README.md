@@ -388,6 +388,10 @@ so chat scrolls up and slides away under it.
   comes from Twitch's official API, no extra permission. Not signed in → `–`.
 - **YouTube** needs nothing: the count comes from the watch page's own
   interface, the same free path the chat reader uses. No API quota.
+- **Live from [Castwright](#with-castwright)?** The bar counts the engine's
+  YouTube broadcast even if no source in your list is on it — an Unlisted
+  stream, say. That needs a Chatwright newer than 2.4.0, and it hasn't been
+  tried on a real Unlisted stream yet.
 - **Skinnable like the rest.** Every colour, size and gap is a `--viewers-*`
   variable at the top of `overlay.css` — strip background, alignment,
   chip padding, the two brand fills, the dimming for an offline platform. The
