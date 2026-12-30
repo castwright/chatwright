@@ -87,10 +87,6 @@ type App struct {
 	// EngineUncovered is the broadcast the engine is live on while its chat
 	// feed isn't reading it, for the stand-in reader (#249). May be nil.
 	EngineUncovered func() (video, channelTitle string, ok bool)
-	// YouTubeHeld says whether chat from broadcast video is held back while
-	// the engine is live on another, so its viewers aren't counted either
-	// (#255). May be nil.
-	YouTubeHeld func(video string) bool
 	// Refs hears every message published from a source, with its platform,
 	// so channel actions can find a message's platform IDs later (#109). It
 	// must not block. May be nil.
@@ -255,19 +251,28 @@ type InnerTube interface {
 // ViewerSources is every source as the viewer counts see it, in the panel's
 // order: Twitch with the login its reader joined, YouTube with the broadcast
 // its reader found. A source without a running reader carries neither.
-//
-// The engine's broadcast is counted too when no source is on it (an Unlisted
-// one, or a channel that isn't in the list), and a broadcast whose chat is
-// held back for it isn't (#255).
+// While Castwright's engine is live on a YouTube broadcast no source is on
+// (an Unlisted one a channel's page doesn't show, #255), that broadcast comes
+// last, with no interface key: the count finds one from its watch page.
 func (a *App) ViewerSources() []viewers.Source {
-	var out []viewers.Source
-	engine := viewers.Source{Platform: "youtube"}
-	if a.EngineLive != nil {
-		if video, _, _, ok := a.EngineLive(); ok {
-			engine.VideoID = video
+	out := a.listViewerSources()
+	if a.EngineLive == nil {
+		return out
+	}
+	video, _, _, live := a.EngineLive()
+	if !live || video == "" {
+		return out
+	}
+	for _, s := range out {
+		if s.Platform == "youtube" && s.VideoID == video {
+			return out
 		}
 	}
-	covered := engine.VideoID == ""
+	return append(out, viewers.Source{Platform: "youtube", VideoID: video})
+}
+
+func (a *App) listViewerSources() []viewers.Source {
+	var out []viewers.Source
 	for _, e := range a.Store.List() {
 		s := viewers.Source{Platform: e.Platform}
 		a.mu.Lock()
@@ -279,23 +284,8 @@ func (a *App) ViewerSources() []viewers.Source {
 		}
 		if it, ok := ad.(InnerTube); ok {
 			s.APIKey, s.ClientVersion = it.InnerTube()
-			// Any reader's will do for the engine's broadcast, and YouTube
-			// answers without them.
-			if engine.APIKey == "" {
-				engine.APIKey, engine.ClientVersion = s.APIKey, s.ClientVersion
-			}
-		}
-		if s.VideoID != "" {
-			if s.VideoID == engine.VideoID {
-				covered = true
-			} else if a.YouTubeHeld != nil && a.YouTubeHeld(s.VideoID) {
-				s.VideoID = ""
-			}
 		}
 		out = append(out, s)
-	}
-	if !covered {
-		out = append(out, engine)
 	}
 	return out
 }

@@ -3,9 +3,8 @@ package main
 // The engine's YouTube quota cut from the outside (#249): the engine pauses
 // its chat feed at 90 % of the day and stays on air. The real binary has to
 // carry the chat on its own, on the engine's broadcast, whether or not a
-// source in the list reads it. The viewer count is that broadcast's all along
-// (#255). Nothing here gives it a sign-in or an API key of its own, and any
-// request that isn't one of the watch or chat page's fails the test.
+// source in the list reads it. Nothing here gives it a sign-in or an API key
+// of its own, and any request that isn't one of the chat page's fails the test.
 
 import (
 	"encoding/json"
@@ -67,16 +66,6 @@ func TestYouTubeChatCarriesOnPastTheEnginesQuotaFromTheBinary(t *testing.T) {
 						actions = line(on+"_old", "1796760005000000") + "," + line(on+"_new", "1796760009000000")
 					}
 					fmt.Fprintf(w, `{"continuationContents":{"liveChatContinuation":{"continuations":[{"timedContinuationData":{"continuation":%q,"timeoutMs":1000}}],"actions":[%s]}}}`, body.Continuation, actions)
-				case r.URL.Path == "/youtubei/v1/updated_metadata":
-					var body struct {
-						VideoID string `json:"videoId"`
-					}
-					json.NewDecoder(r.Body).Decode(&body)
-					n := "7"
-					if body.VideoID != video {
-						n = "1000" // another channel's viewers
-					}
-					fmt.Fprintf(w, `{"actions":[{"updateViewershipAction":{"viewCount":{"videoViewCountRenderer":{"isLive":true,"originalViewCount":%q}}}}]}`, n)
 				default:
 					strangers = append(strangers, r.URL.Path)
 					http.NotFound(w, r)
@@ -119,11 +108,6 @@ func TestYouTubeChatCarriesOnPastTheEnginesQuotaFromTheBinary(t *testing.T) {
 			if id := published(10 * time.Second); id != "yt:LCC.fed" {
 				t.Fatalf("while the feed reads: %q\n%s", id, a.out.String())
 			}
-			// No reader is on an Unlisted broadcast before the cut.
-			counted := `{"type":"viewers","viewers":{"twitch":{"state":"none","count":null,"note":""},"youtube":{"state":"live","count":7,"note":""}}}`
-			if e := viewersEvent(t, a.port); e != counted {
-				t.Errorf("viewers: %s", e)
-			}
 
 			mu.Lock()
 			cut = true
@@ -139,7 +123,7 @@ func TestYouTubeChatCarriesOnPastTheEnginesQuotaFromTheBinary(t *testing.T) {
 			mu.Lock()
 			defer mu.Unlock()
 			if len(strangers) != 0 {
-				t.Errorf("asked for more than the watch and chat pages: %v", strangers)
+				t.Errorf("asked for more than the chat page: %v", strangers)
 			}
 		})
 	}

@@ -132,8 +132,6 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		l, ok := ytFeed.Following()
 		return l.Video, l.Channel.ID, l.Channel.Title, ok
 	}
-	// The viewer counts leave out whoever's chat waits for it (#255).
-	chats.YouTubeHeld = ytFeed.Paused
 
 	// CHATWRIGHT_TWITCH_HTTP points sending at another Twitch (tests): both
 	// id.twitch.tv and api.twitch.tv at one origin
@@ -207,6 +205,8 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	})
 	// a YouTube chat just connected, maybe to a broadcast that just started
 	chats.YouTubeLive = viewersStale
+	// the engine went live on a broadcast, maybe one no source reads (#255)
+	ytFeed.SetFollowChanged(viewersStale)
 	senders := map[string]server.Sender{"twitch": twitchSender, "youtube": youtubeSender}
 
 	// Viewer counts for the overlay's bar: Twitch through the official API
@@ -218,6 +218,8 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		interval = 60 * time.Second
 	}
 	youtubeOrigin := getenv("CHATWRIGHT_YOUTUBE_ORIGIN")
+	// The key for a broadcast no reader is on: the engine's (#255).
+	youtubeKeys := &viewers.Keys{Origin: youtubeOrigin}
 	counts = viewers.New(viewers.Options{
 		ListSources: chats.ViewerSources,
 		Twitch: func(ctx context.Context, logins []string) (viewers.Twitch, error) {
@@ -233,6 +235,9 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 			func() bool { return store.YouTubeViewers() == "api" && sendLock.Held },
 			youtubeSender.Viewers,
 			func(ctx context.Context, s viewers.Source) (*viewers.YouTube, error) {
+				if s.APIKey == "" {
+					s.APIKey, s.ClientVersion = youtubeKeys.For(ctx, s.VideoID)
+				}
 				return viewers.FetchYouTube(ctx, viewers.FetchOptions{VideoID: s.VideoID, APIKey: s.APIKey, ClientVersion: s.ClientVersion, Origin: youtubeOrigin})
 			}),
 		Interval: interval,

@@ -128,3 +128,30 @@ type idle struct{}
 
 func (idle) Start() {}
 func (idle) Stop()  {}
+
+// #255: the viewer counts hear when the engine's broadcast changes, and only
+// then: live on one, moved to another, let go.
+func TestFollowChangesAreHeard(t *testing.T) {
+	r := newRig()
+	heard := 0
+	r.feed.SetFollowChanged(func() { heard++ })
+	steps := []struct {
+		do   func()
+		want int
+	}{
+		{func() { r.feed.State("U", "UC-cupp", "IamMrCupp", "reading", 80*time.Second) }, 1},
+		{func() { r.feed.State("U", "UC-cupp", "IamMrCupp", "reading", 80*time.Second) }, 1},
+		{func() { r.feed.State("U", "UC-cupp", "IamMrCupp", "error", 10*time.Second) }, 1},
+		{func() { r.feed.State("W", "UC-cupp", "IamMrCupp", "reading", 80*time.Second) }, 2},
+		{func() { r.feed.State("W", "UC-cupp", "IamMrCupp", "stopped", 0) }, 3},
+		{func() { r.feed.State("W", "UC-cupp", "IamMrCupp", "reading", 80*time.Second) }, 4},
+		{func() { r.feed.Lost() }, 5},
+		{func() { r.feed.Lost() }, 5},
+	}
+	for i, s := range steps {
+		s.do()
+		if heard != s.want {
+			t.Fatalf("step %d: heard %d, want %d", i, heard, s.want)
+		}
+	}
+}
