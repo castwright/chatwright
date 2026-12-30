@@ -58,6 +58,7 @@ type Feed struct {
 	find     Sources
 	fallback Fallback
 	say      func(string)
+	moved    func() // the engine's broadcast (Following) changed
 	now      func() time.Time
 
 	mu     sync.Mutex
@@ -102,6 +103,20 @@ func New(find Sources, say func(string), now func() time.Time) *Feed {
 // SetFallback sets where a video no source reads gets its chat. Call it
 // before the feed is used.
 func (f *Feed) SetFallback(fb Fallback) { f.fallback = fb }
+
+// SetFollowChanged sets what hears Following change: the engine went live on
+// a broadcast, moved to another or let go. Called without the feed's lock.
+// Call it before the feed is used.
+func (f *Feed) SetFollowChanged(fn func()) { f.moved = fn }
+
+func (f *Feed) followChanged(before string) {
+	f.mu.Lock()
+	changed := f.follow != before
+	f.mu.Unlock()
+	if changed && f.moved != nil {
+		f.moved()
+	}
+}
 
 // handlers is video's: the source reading it, else the fallback. The caller
 // doesn't hold f.mu.
@@ -260,6 +275,8 @@ func (f *Feed) State(videoID, channelID, channelTitle, state string, expect time
 	}
 	ch := Channel{ID: channelID, Title: channelTitle}
 	f.mu.Lock()
+	before := f.follow
+	defer f.followChanged(before)
 	v := f.video(videoID)
 	if ch.ID != "" {
 		v.channel = ch
@@ -325,6 +342,8 @@ func (f *Feed) Lost() {
 		return
 	}
 	f.mu.Lock()
+	before := f.follow
+	defer f.followChanged(before)
 	had := false
 	f.follow = ""
 	for _, v := range f.videos {
