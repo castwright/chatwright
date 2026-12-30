@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.2](https://github.com/castwright/chatwright/compare/v2.4.1...v2.4.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **viewers:** leave out other channels' viewers while Castwright is live (refs [#255](https://github.com/castwright/chatwright/issues/255)) ([18425dd](https://github.com/castwright/chatwright/commit/18425dd7d29dc8d0e297211fef2466ebfdd1b78c))
+
 ## [2.4.1](https://github.com/castwright/chatwright/compare/v2.4.0...v2.4.1) (2026-12-30)
 
 
