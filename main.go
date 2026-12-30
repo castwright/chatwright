@@ -132,6 +132,8 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		l, ok := ytFeed.Following()
 		return l.Video, l.Channel.ID, l.Channel.Title, ok
 	}
+	// The viewer counts leave out whoever's chat waits for it (#255).
+	chats.YouTubeHeld = ytFeed.Paused
 
 	// CHATWRIGHT_TWITCH_HTTP points sending at another Twitch (tests): both
 	// id.twitch.tv and api.twitch.tv at one origin
