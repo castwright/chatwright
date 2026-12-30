@@ -33,6 +33,9 @@ jobs:
           fi
       - run: go vet ./...
       - run: go test -race ./...
+      # Announces real releases only, pings nobody, never prints the webhook.
+      - name: Discord announcement script
+        run: .github/scripts/test-announce-discord.sh
       # Known vulnerabilities in the code Chatwright calls, its own and the Go
       # standard library's. A new advisory fails here until Go is updated.
       - name: govulncheck
