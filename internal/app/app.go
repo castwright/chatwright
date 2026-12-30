@@ -87,6 +87,10 @@ type App struct {
 	// EngineUncovered is the broadcast the engine is live on while its chat
 	// feed isn't reading it, for the stand-in reader (#249). May be nil.
 	EngineUncovered func() (video, channelTitle string, ok bool)
+	// YouTubeHeld says whether chat from broadcast video is held back while
+	// the engine is live on another, so its viewers aren't counted either
+	// (#255). May be nil.
+	YouTubeHeld func(video string) bool
 	// Refs hears every message published from a source, with its platform,
 	// so channel actions can find a message's platform IDs later (#109). It
 	// must not block. May be nil.
@@ -254,6 +258,8 @@ type InnerTube interface {
 // While Castwright's engine is live on a YouTube broadcast no source is on
 // (an Unlisted one a channel's page doesn't show, #255), that broadcast comes
 // last, with no interface key: the count finds one from its watch page.
+// Another channel's broadcast in the list, whose chat is held back meanwhile,
+// isn't counted: its viewers aren't this stream's.
 func (a *App) ViewerSources() []viewers.Source {
 	out := a.listViewerSources()
 	if a.EngineLive == nil {
@@ -263,10 +269,18 @@ func (a *App) ViewerSources() []viewers.Source {
 	if !live || video == "" {
 		return out
 	}
-	for _, s := range out {
-		if s.Platform == "youtube" && s.VideoID == video {
-			return out
+	covered := false
+	for i, s := range out {
+		switch {
+		case s.Platform != "youtube" || s.VideoID == "":
+		case s.VideoID == video:
+			covered = true
+		case a.YouTubeHeld != nil && a.YouTubeHeld(s.VideoID):
+			out[i].VideoID = ""
 		}
+	}
+	if covered {
+		return out
 	}
 	return append(out, viewers.Source{Platform: "youtube", VideoID: video})
 }

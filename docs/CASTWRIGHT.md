@@ -49,7 +49,8 @@ broadcast. It's the same overlay and dock either way.
   broadcast and channel the engine is live on — Unlisted included. Its chat
   shows even when no source reads it, YouTube replies go to it, and your own
   YouTube sources pause until the engine goes off air. The overlay's viewer
-  bar counts it too, in versions newer than 2.4.0.
+  bar counts it too, in versions newer than 2.4.0, and leaves out the paused
+  ones.
 - **Hands back** when the feed stops (off air), pauses (YouTube quota),
   fails, goes quiet past the time the engine said, or the engine goes away.
   While the engine is still live, that means the engine's broadcast only —
