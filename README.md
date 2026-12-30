@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logos/icon.svg" alt="Chatwright" width="128">
+</p>
+
 # Chatwright
 
 [![License: MIT](https://img.shields.io/github/license/castwright/chatwright)](LICENSE)
