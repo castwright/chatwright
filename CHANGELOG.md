@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.4.1](https://github.com/castwright/chatwright/compare/v2.4.0...v2.4.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **viewers:** count the engine's broadcast when no source is on it ([39b79fb](https://github.com/castwright/chatwright/commit/39b79fb0a9ac6e984e6cb2208acb3a4e483a1c97))
+* **viewers:** count the engine's broadcast when no source is on it ([411b127](https://github.com/castwright/chatwright/commit/411b12706e597afd5652f350ecc3f1dd9abb73db))
+
 ## [2.4.0](https://github.com/castwright/chatwright/compare/v2.3.1...v2.4.0) (2026-12-30)
 
 
