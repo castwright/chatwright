@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.4.0](https://github.com/castwright/chatwright/compare/v2.3.1...v2.4.0) (2026-12-30)
+
+
+### Features
+
+* **build:** the app icon is Chatwright's family logo ([c2270e3](https://github.com/castwright/chatwright/commit/c2270e34738af87f8ea52deba1d483b3fdb6b739))
+* **build:** the app icon is Chatwright's family logo ([f8ec20f](https://github.com/castwright/chatwright/commit/f8ec20fdeb55748bf13a7f962140ab6136093cb9))
+
 ## [2.3.1](https://github.com/castwright/chatwright/compare/v2.3.0...v2.3.1) (2026-12-29)
 
 
