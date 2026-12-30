@@ -1,9 +1,11 @@
 package app
 
 import (
+	"sync/atomic"
 	"testing"
 
 	"github.com/castwright/chatwright/internal/sources"
+	"github.com/castwright/chatwright/internal/targets"
 )
 
 // castwright#555: the engine is live on a YouTube broadcast no source in the
@@ -75,4 +77,50 @@ func TestClearingYouTubeClearsTheEnginesBroadcast(t *testing.T) {
 	if h := histJSON(a); len(h) != 0 {
 		t.Errorf("after clearing YouTube: %v", h)
 	}
+}
+
+// #255: the engine is live on an Unlisted broadcast the list's YouTube source
+// can't find. The viewer counts take the engine's broadcast; once a source is
+// on that broadcast itself, it isn't counted twice; off air it's gone.
+func TestViewerCountsTakeTheEnginesBroadcastWhenNoSourceIsOnIt(t *testing.T) {
+	var found atomic.Value // the broadcast the list's reader is on
+	found.Store("")
+	a := newApp(t, map[string]Factory{"youtube": func(e sources.Entry, h Handlers) (Adapter, string, error) {
+		return &targetedAdapter{fakeAdapter: fakeAdapter{h: h}, video: &found}, "", nil
+	}})
+	if _, err := a.AddSource("https://www.youtube.com/@yolo.repair"); err != nil {
+		t.Fatal(err)
+	}
+	youtube := func() (videos []string) {
+		for _, s := range a.ViewerSources() {
+			if s.Platform == "youtube" {
+				videos = append(videos, s.VideoID)
+			}
+		}
+		return videos
+	}
+	if got := youtube(); len(got) != 1 || got[0] != "" {
+		t.Fatalf("no engine: %q", got)
+	}
+	a.EngineLive = func() (string, string, string, bool) { return "", "", "", false }
+	if got := youtube(); len(got) != 1 {
+		t.Fatalf("engine off air: %q", got)
+	}
+	a.EngineLive = func() (string, string, string, bool) { return "UNLISTED01", "UC-cupp", "IamMrCupp", true }
+	if got := youtube(); len(got) != 2 || got[0] != "" || got[1] != "UNLISTED01" {
+		t.Fatalf("engine live: %q", got)
+	}
+	found.Store("UNLISTED01") // the reader found it after all (a Public broadcast)
+	if got := youtube(); len(got) != 1 || got[0] != "UNLISTED01" {
+		t.Fatalf("counted twice: %q", got)
+	}
+}
+
+type targetedAdapter struct {
+	fakeAdapter
+	video *atomic.Value
+}
+
+func (f *targetedAdapter) Target() targets.Reader {
+	return targets.Reader{VideoID: f.video.Load().(string)}
 }

@@ -251,7 +251,27 @@ type InnerTube interface {
 // ViewerSources is every source as the viewer counts see it, in the panel's
 // order: Twitch with the login its reader joined, YouTube with the broadcast
 // its reader found. A source without a running reader carries neither.
+// While Castwright's engine is live on a YouTube broadcast no source is on
+// (an Unlisted one a channel's page doesn't show, #255), that broadcast comes
+// last, with no interface key: the count finds one from its watch page.
 func (a *App) ViewerSources() []viewers.Source {
+	out := a.listViewerSources()
+	if a.EngineLive == nil {
+		return out
+	}
+	video, _, _, live := a.EngineLive()
+	if !live || video == "" {
+		return out
+	}
+	for _, s := range out {
+		if s.Platform == "youtube" && s.VideoID == video {
+			return out
+		}
+	}
+	return append(out, viewers.Source{Platform: "youtube", VideoID: video})
+}
+
+func (a *App) listViewerSources() []viewers.Source {
 	var out []viewers.Source
 	for _, e := range a.Store.List() {
 		s := viewers.Source{Platform: e.Platform}

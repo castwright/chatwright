@@ -6,7 +6,9 @@ package main
 // polling, then goes back to polling when the feed stops.
 
 import (
+	"bufio"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -227,4 +229,110 @@ func TestCastwrightFeedFollowsTheEnginesUnlistedBroadcastFromTheBinary(t *testin
 	if out := a.out.String(); !strings.Contains(out, "("+unlisted+" on IamMrCupp)") {
 		t.Errorf("no hand-over line naming the engine's broadcast in:\n%s", out)
 	}
+}
+
+// #255 on the real binary: the engine goes live on an Unlisted broadcast the
+// configured channel's page doesn't show. The overlay's viewer bar counts the
+// engine's broadcast, with the interface key from that broadcast's watch page,
+// as soon as the engine says it's live.
+func TestViewerBarCountsTheEnginesUnlistedBroadcast(t *testing.T) {
+	if !castwrightBuilt {
+		t.Skip("built without Castwright mode")
+	}
+	watch, err := os.ReadFile(golden.Path("youtube", "pages", "watch-live.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const unlisted = "G5unlisted1"
+	const meta = `{"responseContext":{},"actions":[{"updateViewershipAction":{"viewCount":{"videoViewCountRenderer":` +
+		`{"isLive":true,"viewCount":{"simpleText":"17 watching now"},"originalViewCount":"17"}}}}]}`
+	var asked atomic.Value
+	asked.Store("")
+	yt := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/watch" && r.URL.Query().Get("v") == unlisted:
+			w.Write(watch)
+		case r.URL.Path == "/youtubei/v1/updated_metadata":
+			b, _ := io.ReadAll(r.Body)
+			asked.Store(r.URL.Query().Get("key") + " " + string(b))
+			if r.URL.Query().Get("key") != "AIzaFAKEKEYfakekeyfakekeyfakekey00000" || !strings.Contains(string(b), unlisted) {
+				w.WriteHeader(403)
+				return
+			}
+			io.WriteString(w, meta)
+		default: // the channel's page shows no live broadcast
+			http.NotFound(w, r)
+		}
+	}))
+	defer yt.Close()
+
+	engine := castwrighttest.New(pluginToken,
+		[]string{"chat:publish", "chat:feed:youtube", "actions:provide", "sources:provide", "docks:provide"},
+		[]string{"chat.youtube"})
+	defer engine.Close()
+	dir := t.TempDir()
+	writeConfig(t, dir, map[string]any{"port": freePort(t),
+		"sources": []any{map[string]any{"id": "y1", "url": "https://www.youtube.com/@yolo.repair"}}})
+	tokenFile := filepath.Join(t.TempDir(), "token")
+	os.WriteFile(tokenFile, []byte(pluginToken), 0o600)
+	a := startArgs(t, dir, nil, "CHATWRIGHT_YOUTUBE_ORIGIN="+yt.URL,
+		"CASTWRIGHT_API="+engine.URL, "CASTWRIGHT_PLUGIN_TOKEN_FILE="+tokenFile, "CASTWRIGHT_PLUGIN_API=1")
+	conn, ok := engine.WaitConnected(10 * time.Second)
+	if !ok {
+		t.Fatalf("no hello:\n%s", a.out.String())
+	}
+	events := viewerEvents(t, a.port)
+	if e := events.next(t); !strings.Contains(e, `"youtube":{"state":"offline"`) {
+		t.Fatalf("before the engine: %s", e)
+	}
+	conn.Event("chat.youtube.feed", map[string]any{"state": "reading", "video": unlisted, "expect_s": 80,
+		"channel": map[string]any{"id": "UC-cupp", "title": "IamMrCupp"}})
+	want := `"youtube":{"state":"live","count":17,"note":""}`
+	deadline := time.Now().Add(10 * time.Second) // well inside the 30 s poll: the change asked
+	for {
+		if time.Now().After(deadline) {
+			t.Fatalf("the bar never counted the engine's broadcast; last asked %q\n%s", asked.Load(), a.out.String())
+		}
+		if e := events.next(t); strings.Contains(e, want) {
+			break
+		}
+	}
+}
+
+type eventLines chan string
+
+// viewerEvents connects a page and hands over each viewers event's data.
+func viewerEvents(t *testing.T, port int) eventLines {
+	t.Helper()
+	resp, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/events", port))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { resp.Body.Close() })
+	out := make(eventLines, 16)
+	go func() {
+		defer close(out)
+		sc := bufio.NewScanner(resp.Body)
+		sc.Buffer(make([]byte, 1<<20), 1<<20)
+		for sc.Scan() {
+			if line := sc.Text(); strings.HasPrefix(line, `data: {"type":"viewers"`) {
+				out <- line[6:]
+			}
+		}
+	}()
+	return out
+}
+
+func (e eventLines) next(t *testing.T) string {
+	t.Helper()
+	select {
+	case l, ok := <-e:
+		if !ok {
+			t.Fatal("event stream ended")
+		}
+		return l
+	case <-time.After(15 * time.Second):
+		t.Fatal("no viewers event in 15 s")
+	}
+	return ""
 }
