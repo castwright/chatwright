@@ -38,7 +38,8 @@ chmod +x "$work/bin/"*
 
 # release <draft> <prerelease> <notes> [asset]
 release() {
-  jq -n --argjson draft "$1" --argjson pre "$2" --arg body "$3" --arg asset "${4:-chatwright_1.2.3_darwin_arm64.tar.gz}" \
+  # The notes go in as a file: Linux caps one argument at 128 KB.
+  jq -n --argjson draft "$1" --argjson pre "$2" --rawfile body <(printf '%s' "$3") --arg asset "${4:-chatwright_1.2.3_darwin_arm64.tar.gz}" \
     '{body: $body, url: "https://example.test/v1.2.3", isDraft: $draft, isPrerelease: $pre, assets: [{name: $asset}]}' > "$work/release.json"
 }
 
