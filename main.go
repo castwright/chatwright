@@ -134,6 +134,14 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	}
 	// The viewer counts leave out whoever's chat waits for it (#255).
 	chats.YouTubeHeld = ytFeed.Paused
+	// Messages taken down on YouTube while the engine has the chat: the chat
+	// page says so, the engine's feed doesn't always (#266).
+	chats.RemovalReader = youtube.Factory(getenv("CHATWRIGHT_YOUTUBE_ORIGIN"))
+	chats.YouTubeRemoved = func(video, id string) {
+		feedID, _ := youtubesend.DataAPIMessageID(id)
+		ytFeed.PageRemoved(video, id, feedID)
+	}
+	chats.YouTubeBanned = ytFeed.PageBanned
 
 	// CHATWRIGHT_TWITCH_HTTP points sending at another Twitch (tests): both
 	// id.twitch.tv and api.twitch.tv at one origin

@@ -2,8 +2,8 @@ package main
 
 // The engine's YouTube chat feed (castwright/castwright#529) from the
 // outside: the real binary reads a fake YouTube until the fake engine's
-// feed says it's reading, publishes the feed's lines instead and stops
-// polling, then goes back to polling when the feed stops.
+// feed says it's reading, publishes the feed's lines instead of the chat
+// page's, then goes back to the chat page's when the feed stops.
 
 import (
 	"bufio"
@@ -32,11 +32,13 @@ func TestCastwrightYouTubeFeedFromTheBinary(t *testing.T) {
 		t.Fatal(err)
 	}
 	chat, _ := os.ReadFile(golden.Path("youtube", "pages", "live-chat.html"))
-	var polls atomic.Int64
-	// One line on the chat page, sent at 20:00:00; after that, nothing new.
+	var later atomic.Bool
+	// One line on the chat page, sent at 20:00:00, and later one more.
 	const scraped = `{"continuationContents":{"liveChatContinuation":{"continuations":[{"timedContinuationData":{"continuation":"N","timeoutMs":1000}}],` +
 		`"actions":[{"addChatItemAction":{"item":{"liveChatTextMessageRenderer":{"id":"ChwKGkNQX1NjcmFwZWQx","timestampUsec":"1796760000000000",` +
 		`"message":{"runs":[{"text":"from the chat page"}]},"authorName":{"simpleText":"@scraped"},"authorExternalChannelId":"UCscraped"}}}}]}}}`
+	// Sent at 20:00:08, after the feed's last line.
+	scrapedLater := strings.NewReplacer("ChwKGkNQX1NjcmFwZWQx", "ChwKGkNQX1NjcmFwZWQy", "1796760000000000", "1796760008000000").Replace(scraped)
 	yt := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == "/watch":
@@ -46,7 +48,10 @@ func TestCastwrightYouTubeFeedFromTheBinary(t *testing.T) {
 		case r.URL.Path == "/oembed":
 			io.WriteString(w, `{"author_name":"Example Channel"}`)
 		case strings.HasPrefix(r.URL.Path, "/youtubei/v1/live_chat/get_live_chat"):
-			polls.Add(1)
+			if later.Load() {
+				io.WriteString(w, scrapedLater)
+				return
+			}
 			io.WriteString(w, scraped)
 		default:
 			http.NotFound(w, r)
@@ -106,25 +111,20 @@ func TestCastwrightYouTubeFeedFromTheBinary(t *testing.T) {
 	if id := published(); id != "yt:LCC.new" {
 		t.Fatalf("after the hand-over: %s (the backlog line is the scraped one again)", id)
 	}
-	// The chat page isn't asked while the feed has the chat.
-	time.Sleep(1500 * time.Millisecond)
-	before := polls.Load()
+	// The chat page's lines aren't shown while the feed has the chat. (It's
+	// still read, for removals only: TestAMessageRemovedOnYouTube….)
 	conn.Event("chat.youtube.message", line("LCC.live", "2026-12-08T20:00:05Z", "pushed"))
 	if id := published(); id != "yt:LCC.live" {
 		t.Fatalf("live: %s", id)
 	}
-	time.Sleep(2500 * time.Millisecond)
-	if n := polls.Load(); n != before {
-		t.Errorf("the chat page was polled %d times while the feed had the chat", n-before)
+	later.Store(true)
+	if c, ok := engine.NextCall("chat.publish", 4*time.Second); ok {
+		t.Errorf("a line from the chat page was shown while the feed had the chat: %s", c.Params)
 	}
 	// Off air: the chat page again.
 	conn.Event("chat.youtube.feed", map[string]any{"state": "stopped", "video": "AAAAAAAAAAA", "expect_s": 0})
-	deadline := time.Now().Add(10 * time.Second)
-	for polls.Load() == before {
-		if time.Now().After(deadline) {
-			t.Fatalf("the chat page wasn't polled again:\n%s", a.out.String())
-		}
-		time.Sleep(50 * time.Millisecond)
+	if id := published(); id != "yt:ChwKGkNQX1NjcmFwZWQy" {
+		t.Fatalf("after the feed stopped: %s", id)
 	}
 	out := a.out.String()
 	for _, want := range []string{"taking it from Castwright's feed", "reading the chat page again"} {
@@ -150,20 +150,20 @@ func TestCastwrightFeedFollowsTheEnginesUnlistedBroadcastFromTheBinary(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	chat, _ := os.ReadFile(golden.Path("youtube", "pages", "live-chat.html"))
-	var polls atomic.Int64
-	const quiet = `{"continuationContents":{"liveChatContinuation":{"continuations":[{"timedContinuationData":{"continuation":"N","timeoutMs":1000}}],"actions":[]}}}`
+	var polls atomic.Int64 // of the configured source's chat page
+	const quiet = `{"continuationContents":{"liveChatContinuation":{"continuations":[{"timedContinuationData":{"continuation":"CHAT_%s","timeoutMs":1000}}],"actions":[]}}}`
 	yt := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == "/watch":
-			w.Write(watch)
-		case r.URL.Path == "/live_chat":
-			w.Write(chat)
+			io.WriteString(w, watchPageFor(string(watch), r.URL.Query().Get("v")))
 		case r.URL.Path == "/oembed":
 			io.WriteString(w, `{"author_name":"Example Channel"}`)
 		case strings.HasPrefix(r.URL.Path, "/youtubei/v1/live_chat/get_live_chat"):
-			polls.Add(1)
-			io.WriteString(w, quiet)
+			on := polledVideo(r)
+			if on == "AAAAAAAAAAA" {
+				polls.Add(1)
+			}
+			fmt.Fprintf(w, quiet, on)
 		default:
 			http.NotFound(w, r)
 		}

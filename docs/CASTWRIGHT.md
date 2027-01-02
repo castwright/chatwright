@@ -39,8 +39,8 @@ release; an old one is dropped only in a later release.
 While Castwright is live on YouTube it holds YouTube's own live chat stream
 open, and YouTube pushes each message down it as it's sent. With
 `chat:feed:youtube` granted, Chatwright takes YouTube chat from there
-(castwright/castwright#529) and stops polling the chat page for that
-broadcast. It's the same overlay and dock either way.
+(castwright/castwright#529) instead of the chat page. It's the same overlay
+and dock either way.
 
 - **Takes over** when the engine says its feed is reading a broadcast.
   Lines the engine heard before then are shown if they're newer than the
@@ -60,6 +60,12 @@ broadcast. It's the same overlay and dock either way.
   The chat page picks up where it was, and drops what the feed already
   showed. The two don't share message ids, so both hand-overs go by when
   each line was sent.
+- **Removals still come off the chat page.** Take a message down on YouTube and
+  the engine's feed doesn't always say so; the chat page does. So while the
+  engine is live, Chatwright keeps one reader on that page that shows nothing
+  and only listens for removed messages and bans. It costs no API quota. It
+  also covers a message the feed hasn't sent yet: that one never shows. In
+  versions newer than 2.4.2.
 - **Not when Chatwright provides `events.youtube`:** the feed carries chat,
   not the typed events that slot publishes, so the chat page keeps the chat.
 - **What's different:** the engine's feed has the Data API's text, so a

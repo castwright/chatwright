@@ -64,7 +64,7 @@ func (s *standIn) first(fields []Field, mine bool) bool {
 	return true
 }
 
-// StandIn keeps the stand-in reader until ctx ends.
+// StandIn keeps the stand-in and removal readers until ctx ends.
 func (a *App) StandIn(ctx context.Context) {
 	t := time.NewTicker(standInEvery)
 	defer t.Stop()
@@ -72,9 +72,11 @@ func (a *App) StandIn(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			a.standInFor("", "")
+			a.removalsFor("")
 			return
 		case <-t.C:
 			a.standInLook()
+			a.removalsLook()
 		}
 	}
 }
