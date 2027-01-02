@@ -91,6 +91,15 @@ type App struct {
 	// the engine is live on another, so its viewers aren't counted either
 	// (#255). May be nil.
 	YouTubeHeld func(video string) bool
+	// RemovalReader builds the reader that listens for removals on the
+	// engine's broadcast (#266): one the engine's feed never pauses. May be
+	// nil.
+	RemovalReader Factory
+	// YouTubeRemoved and YouTubeBanned hear what that reader saw: a message
+	// taken down, by the chat page's own ID, and a channel whose messages
+	// all were. May be nil.
+	YouTubeRemoved func(video, id string)
+	YouTubeBanned  func(video, user string)
 	// Refs hears every message published from a source, with its platform,
 	// so channel actions can find a message's platform IDs later (#109). It
 	// must not block. May be nil.
@@ -99,6 +108,7 @@ type App struct {
 	mu                sync.Mutex
 	adapters          map[string]Adapter
 	standIn           standIn
+	removals          removalWatch
 	testN             int
 	evState, evDetail string
 }

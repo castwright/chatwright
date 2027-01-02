@@ -20,6 +20,10 @@
 // The two don't share message ids (the feed has the Data API's, the scraper
 // InnerTube's), so the hand-over in each direction goes by time: whatever
 // one side already showed up to its newest message's time, the other drops.
+//
+// The feed doesn't pass on every message taken down on YouTube, so one
+// reader stays on the engine's broadcast's chat page for removals alone
+// (PageRemoved, PageBanned, castwright/chatwright#266).
 package ytfeed
 
 import (
@@ -68,6 +72,11 @@ type Feed struct {
 	ended  bool              // the engine says follow's chat is over
 	emoji  map[string]string // ":_name:" → image, learned from the scraper
 	badges map[string]string // author key → member badge, learned from the scraper
+
+	// What the chat page said is gone, and when: the feed can be a minute
+	// behind the page, so a removal can come before its message (#266).
+	gone   map[string]time.Time // by the feed's message id
+	banned map[string]time.Time // by author key
 }
 
 // video is one broadcast's hand-over state.
@@ -86,6 +95,7 @@ const (
 	keepFor    = 2 * time.Minute // a pending message older than this is dropped
 	maxSeen    = 3000
 	maxLearned = 2000
+	goneFor    = time.Hour // how long a removal off the chat page is remembered
 )
 
 // New makes a feed that delivers through find. say gets a line when the
@@ -97,7 +107,8 @@ func New(find Sources, say func(string), now func() time.Time) *Feed {
 	if now == nil {
 		now = time.Now
 	}
-	return &Feed{find: find, say: say, now: now, videos: map[string]*video{}, emoji: map[string]string{}, badges: map[string]string{}}
+	return &Feed{find: find, say: say, now: now, videos: map[string]*video{}, emoji: map[string]string{}, badges: map[string]string{},
+		gone: map[string]time.Time{}, banned: map[string]time.Time{}}
 }
 
 // SetFallback sets where a video no source reads gets its chat. Call it
@@ -406,9 +417,75 @@ func (f *Feed) deliver(m Message) {
 		v.fed = m.at
 	}
 	fields := m.fields(f.emoji, f.badges)
+	down := f.takenDown(m)
 	f.mu.Unlock()
-	if fields != nil {
-		h.Message(append(fields, app.RefField(hub.Ref{UserID: m.User.ID, NativeID: m.ID, DataAPI: true})))
+	if fields == nil || down {
+		return
+	}
+	h.Message(append(fields, app.RefField(hub.Ref{UserID: m.User.ID, NativeID: m.ID, DataAPI: true})))
+	// The page's removal may have come in between.
+	f.mu.Lock()
+	down = f.takenDown(m)
+	f.mu.Unlock()
+	if down {
+		h.Remove(ID(m.ID))
+	}
+}
+
+// takenDown says whether the chat page already said m is gone: itself, or
+// its author's messages up to then. The caller holds f.mu.
+func (f *Feed) takenDown(m Message) bool {
+	if _, ok := f.gone[m.ID]; ok {
+		return true
+	}
+	at, ok := f.banned[m.User.ID]
+	return ok && !m.at.After(at)
+}
+
+// note remembers a removal and forgets the old ones. The caller holds f.mu.
+func (f *Feed) note(in map[string]time.Time, key string) {
+	now := f.now()
+	for k, at := range in {
+		if now.Sub(at) > goneFor {
+			delete(in, k)
+		}
+	}
+	in[key] = now
+}
+
+// PageRemoved is a message the chat page says was taken down: pageID is its
+// id there, feedID the same message's in the feed ("" if that isn't known).
+// Either may be the one on the pages, and the feed may not have sent it yet
+// (#266).
+func (f *Feed) PageRemoved(videoID, pageID, feedID string) {
+	if feedID != "" {
+		f.mu.Lock()
+		f.note(f.gone, feedID)
+		f.mu.Unlock()
+	}
+	h, ok := f.handlers(videoID)
+	if !ok {
+		return
+	}
+	for _, id := range []string{pageID, feedID} {
+		if id != "" {
+			h.Remove(ID(id))
+		}
+	}
+}
+
+// PageBanned is a channel whose messages the chat page took down: a ban or a
+// timeout. What they sent before it stays off when the feed gets to it; what
+// they send after a timeout shows.
+func (f *Feed) PageBanned(videoID, user string) {
+	if user == "" {
+		return
+	}
+	f.mu.Lock()
+	f.note(f.banned, user)
+	f.mu.Unlock()
+	if h, ok := f.handlers(videoID); ok {
+		h.RemoveAuthor(user)
 	}
 }
 
