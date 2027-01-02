@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.3](https://github.com/castwright/chatwright/compare/v2.4.2...v2.4.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* **youtube:** a message removed on YouTube comes down while Castwright is live (refs [#266](https://github.com/castwright/chatwright/issues/266)) ([652da7b](https://github.com/castwright/chatwright/commit/652da7b41f40a2362c9c678781f3be09fda1bec7))
+
 ## [2.4.2](https://github.com/castwright/chatwright/compare/v2.4.1...v2.4.2) (2026-12-30)
 
 
