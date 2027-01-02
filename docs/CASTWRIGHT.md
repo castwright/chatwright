@@ -49,8 +49,8 @@ and dock either way.
   broadcast and channel the engine is live on — Unlisted included. Its chat
   shows even when no source reads it, YouTube replies go to it, and your own
   YouTube sources pause until the engine goes off air. The overlay's viewer
-  bar counts it too, in versions newer than 2.4.0, and leaves out the paused
-  ones.
+  bar counts it too (2.4.1 or later), and leaves out the paused ones (2.4.2 or
+  later).
 - **Hands back** when the feed stops (off air), pauses (YouTube quota),
   fails, goes quiet past the time the engine said, or the engine goes away.
   While the engine is still live, that means the engine's broadcast only —
@@ -64,8 +64,8 @@ and dock either way.
   the engine's feed doesn't always say so; the chat page does. So while the
   engine is live, Chatwright keeps one reader on that page that shows nothing
   and only listens for removed messages and bans. It costs no API quota. It
-  also covers a message the feed hasn't sent yet: that one never shows. In
-  versions newer than 2.4.2.
+  also covers a message the feed hasn't sent yet: that one never shows.
+  Needs 2.4.3 or later.
 - **Not when Chatwright provides `events.youtube`:** the feed carries chat,
   not the typed events that slot publishes, so the chat page keeps the chat.
 - **What's different:** the engine's feed has the Data API's text, so a
